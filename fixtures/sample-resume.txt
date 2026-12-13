@@ -1,0 +1,32 @@
+Jordan Avery
+Senior Software Engineer
+Nairobi, Kenya | jordan.avery@example.com | +1 555 0100
+linkedin.com/in/jordan-avery-example | github.com/jordan-avery-example
+
+SUMMARY
+Backend-leaning full-stack engineer with eight years of experience building web products.
+
+EXPERIENCE
+Senior Software Engineer, Brightpath Labs
+March 2021 - Present
+- Led a team of four building a payments reconciliation service in TypeScript and PostgreSQL.
+- Cut API response times by 40 percent by redesigning caching.
+- Mentored three junior engineers.
+
+Software Engineer, Kestrel Systems
+June 2017 - February 2021
+- Built customer dashboards with React and Node.js.
+- Introduced automated testing with Jest and Playwright.
+
+EDUCATION
+BSc Computer Science, Example University
+Graduated 2017
+
+SKILLS
+TypeScript, JavaScript, React, Next.js, Node.js, PostgreSQL, Python, Docker, AWS, Git
+
+CERTIFICATIONS
+AWS Certified Developer - Associate
+
+LANGUAGES
+English (fluent), Swahili (fluent), French (basic)

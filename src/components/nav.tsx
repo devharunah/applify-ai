@@ -1,0 +1,25 @@
+import type { Route } from "next";
+import Link from "next/link";
+
+const items: { href: Route; label: string }[] = [{ href: "/resume", label: "Resume" }];
+
+export function Nav() {
+  return (
+    <header className="border-b border-hairline">
+      <nav className="mx-auto flex max-w-5xl items-center gap-1 px-6 py-3" aria-label="Main">
+        <Link href="/" className="mr-auto text-sm font-semibold text-ink">
+          Auto AI job application
+        </Link>
+        {items.map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            className="rounded-md px-3 py-1.5 text-sm text-ink-subtle hover:bg-surface-2 hover:text-ink"
+          >
+            {item.label}
+          </Link>
+        ))}
+      </nav>
+    </header>
+  );
+}

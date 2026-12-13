@@ -103,7 +103,8 @@ commit it back.
 This is the line that decides where a test goes:
 
 - **Jest** covers pure modules. No DOM that matters, no network. A test that needs tables opens
-  the in-memory database with `createLocalDb()` and starts with `/** @jest-environment node */`.
+  the in-memory database with `createLocalDb()`. Jest runs in Node by default; a component test
+  starts with `/** @jest-environment jsdom */`.
 - **Playwright** covers anything that renders, fetches or runs on the server. It boots the real
   app, so it is the only place that can prove a Server Action actually runs. A `"use server"`
   module typechecks cleanly and still fails the first time a person presses submit.
