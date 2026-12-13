@@ -74,7 +74,7 @@ jobs:
           echo "/ -> $code"; [ "$code" = 200 ]
       - name: Comment the preview URL
         if: steps.gate.outputs.skip != 'true' && github.event_name == 'pull_request'
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         env:
           URL: ${{ steps.deploy.outputs.url }}
         with:
