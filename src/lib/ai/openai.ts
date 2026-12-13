@@ -8,7 +8,8 @@ const DEFAULT_MODELS = { smart: "gpt-5", fast: "gpt-5-mini" } as const;
 
 /** JSON Schema for OpenAI's strict structured outputs, built from the same zod schema we validate with. */
 export function toStrictJsonSchema(schema: z.ZodType): Record<string, unknown> {
-  const { $schema: _dialect, ...jsonSchema } = z.toJSONSchema(schema) as Record<string, unknown>;
+  const jsonSchema = { ...(z.toJSONSchema(schema) as Record<string, unknown>) };
+  jsonSchema["$schema"] = undefined;
   return jsonSchema;
 }
 

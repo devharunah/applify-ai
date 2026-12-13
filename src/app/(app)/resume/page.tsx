@@ -7,9 +7,9 @@ export const dynamic = "force-dynamic";
 export default async function ResumePage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; uploaded?: string }>;
+  searchParams: Promise<{ error?: string }>;
 }) {
-  const { error, uploaded } = await searchParams;
+  const { error } = await searchParams;
   const current = await getProfile(await getDb());
 
   return (
@@ -20,7 +20,6 @@ export default async function ResumePage({
       />
 
       {error ? <Notice tone="danger">{error}</Notice> : null}
-      {uploaded ? <Notice tone="success">Resume uploaded.</Notice> : null}
 
       <Card>
         <form
