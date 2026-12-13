@@ -1,0 +1,66 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length 1279 >>
+stream
+BT /F1 10 Tf 50 780 Td 13 TL
+(Jordan Avery) Tj T*
+(Senior Software Engineer) Tj T*
+(Nairobi, Kenya | jordan.avery@example.com | +1 555 0100) Tj T*
+(linkedin.com/in/jordan-avery-example | github.com/jordan-avery-example) Tj T*
+() Tj T*
+(SUMMARY) Tj T*
+(Backend-leaning full-stack engineer with eight years of experience building web products.) Tj T*
+() Tj T*
+(EXPERIENCE) Tj T*
+(Senior Software Engineer, Brightpath Labs) Tj T*
+(March 2021 - Present) Tj T*
+(- Led a team of four building a payments reconciliation service in TypeScript and PostgreSQL.) Tj T*
+(- Cut API response times by 40 percent by redesigning caching.) Tj T*
+(- Mentored three junior engineers.) Tj T*
+() Tj T*
+(Software Engineer, Kestrel Systems) Tj T*
+(June 2017 - February 2021) Tj T*
+(- Built customer dashboards with React and Node.js.) Tj T*
+(- Introduced automated testing with Jest and Playwright.) Tj T*
+() Tj T*
+(EDUCATION) Tj T*
+(BSc Computer Science, Example University) Tj T*
+(Graduated 2017) Tj T*
+() Tj T*
+(SKILLS) Tj T*
+(TypeScript, JavaScript, React, Next.js, Node.js, PostgreSQL, Python, Docker, AWS, Git) Tj T*
+() Tj T*
+(CERTIFICATIONS) Tj T*
+(AWS Certified Developer - Associate) Tj T*
+() Tj T*
+(LANGUAGES) Tj T*
+(English \(fluent\), Swahili \(fluent\), French \(basic\)) Tj T*
+() Tj T*
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000001572 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1669
+%%EOF

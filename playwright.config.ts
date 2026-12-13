@@ -18,6 +18,11 @@ export default defineConfig({
     timeout: 180_000,
     reuseExistingServer: !isCI,
     // No connection string here on purpose: the tests run on a throwaway embedded Postgres.
-    env: { DATABASE_URL: "", ALLOW_LOCAL_DB: "true", LOCAL_DB_DIR: "local-data/pglite-e2e" },
+    env: {
+      DATABASE_URL: "",
+      ALLOW_LOCAL_DB: "true",
+      LOCAL_DB_DIR: "local-data/pglite-e2e",
+      LOCAL_FILES_DIR: "local-data/files-e2e",
+    },
   },
 });

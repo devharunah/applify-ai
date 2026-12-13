@@ -1,3 +1,7 @@
+import Link from "next/link";
+
+import { buttonClass } from "@/components/ui";
+
 const steps = [
   { title: "Upload your resume", body: "PDF or Word. That is the only file you give it." },
   { title: "Answer once", body: "A short questionnaire covers what resumes leave out." },
@@ -15,6 +19,11 @@ export default function Home() {
         The app reads your resume, finds jobs that fit, and sends the applications without stopping
         to ask you anything along the way.
       </p>
+      <div className="mt-8">
+        <Link href="/resume" className={buttonClass}>
+          Upload your resume
+        </Link>
+      </div>
       <ol className="mt-12 grid gap-4 sm:grid-cols-3">
         {steps.map((step, index) => (
           <li key={step.title} className="rounded-xl border border-hairline bg-surface-1 p-5">
