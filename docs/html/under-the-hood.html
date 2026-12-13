@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Under the hood — Auto AI job application</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav><div class="wrap">
+  <span class="brand">Auto AI job application</span>
+  <a href="index.html">How it works</a>
+  <a class="on" href="under-the-hood.html">Under the hood</a>
+  <a href="tech-stack.html">Tech stack</a>
+  <a href="build-plan.html">Build plan</a>
+</div></nav>
+
+<div class="wrap">
+
+  <header class="hero">
+    <div class="eyebrow">2 of 4 · The machinery</div>
+    <h1>Five parts, one pipeline.</h1>
+    <p class="lead">Each part does one job and hands its result to the next.</p>
+  </header>
+
+  <section>
+    <h2>The pipeline</h2>
+    <p class="sub">Setup happens once. The daily run repeats on its own.</p>
+
+    <div class="lane">
+      <div class="lane-title">Setup · once</div>
+      <div class="flow">
+        <div class="box">Resume<small>PDF or Word</small></div><span class="arrow">→</span>
+        <div class="box hi">Resume parser<small>AI reads it</small></div><span class="arrow">→</span>
+        <div class="box">Profile<small>skills, level</small></div><span class="arrow">+</span>
+        <div class="box">Answer bank<small>from questionnaire</small></div>
+      </div>
+    </div>
+
+    <div class="lane">
+      <div class="lane-title">Daily run · automatic</div>
+      <div class="flow">
+        <div class="box hi">Job ingester<small>reads job feeds</small></div><span class="arrow">→</span>
+        <div class="box hi">Matcher<small>filters, then scores</small></div><span class="arrow">→</span>
+        <div class="box">Apply queue<small>best first</small></div><span class="arrow">→</span>
+        <div class="box hi">Application agent<small>fills the form</small></div>
+      </div>
+    </div>
+
+    <div class="lane">
+      <div class="lane-title">Result</div>
+      <div class="flow">
+        <div class="box ok">Submitted<small>with answer log</small></div>
+        <div class="box wait">Parked<small>with the question</small></div>
+        <span class="arrow">→</span>
+        <div class="box hi">Dashboard<small>you review when you like</small></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>What each part does</h2>
+    <div class="grid g2" style="margin-top:18px">
+      <div class="card"><h3>Resume parser</h3><p>Turns the resume into structured data: roles, dates, skills, education, and an estimated seniority level.</p></div>
+      <div class="card"><h3>Job ingester</h3><p>Reads public job feeds from Greenhouse, Lever and Ashby for a list of companies. No login needed.</p></div>
+      <div class="card"><h3>Matcher</h3><p>Drops jobs that fail your hard rules, then asks AI to score the rest from 0 to 100 with a reason.</p></div>
+      <div class="card"><h3>Application agent</h3><p>Opens the apply page in a real browser, decides how to answer each field, uploads the resume, submits.</p></div>
+      <div class="card"><h3>Dashboard</h3><p>Shows submitted, parked and skipped jobs, plus pause, daily limit and delete-my-data controls.</p></div>
+      <div class="card"><h3>Dry-run mode</h3><p>Fills forms but never submits. Used for testing and for the demo.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>How it answers a form field</h2>
+    <p class="sub">Every field is sorted into one of four types before anything is typed.</p>
+    <div class="table-wrap"><table>
+      <tr><th>Type</th><th>Example</th><th>What the app does</th></tr>
+      <tr><td><span class="tag t-green">Known</span></td><td class="q">Name, email, sponsorship, notice period</td><td>Fills it from your profile or answers</td></tr>
+      <tr><td><span class="tag t-blue">Draftable</span></td><td class="q">"Why do you want this role?"</td><td>AI writes it using only your resume and the job description</td></tr>
+      <tr><td><span class="tag t-grey">Demographic</span></td><td class="q">Gender, ethnicity</td><td>Your saved answer, or "prefer not to say"</td></tr>
+      <tr><td><span class="tag t-red">Risky</span></td><td class="q">Security clearance, a licence, criminal record</td><td><b>Parks the job.</b> Never guesses</td></tr>
+    </table></div>
+    <p class="sub" style="margin-top:12px">If the app cannot tell which type a field is, it treats it as risky.</p>
+  </section>
+
+  <section>
+    <h2>A real form, sorted</h2>
+    <p class="sub">Questions from a live Greenhouse application we checked.</p>
+    <div class="table-wrap"><table>
+      <tr><th>Question on the form</th><th>Type</th><th>Answer comes from</th></tr>
+      <tr><td>First name, last name, email, phone</td><td><span class="tag t-green">Known</span></td><td class="q">Resume</td></tr>
+      <tr><td>Resume / CV</td><td><span class="tag t-green">Known</span></td><td class="q">Your uploaded file</td></tr>
+      <tr><td>Country where you currently reside</td><td><span class="tag t-green">Known</span></td><td class="q">Questionnaire</td></tr>
+      <tr><td>Are you authorised to work there?</td><td><span class="tag t-green">Known</span></td><td class="q">Questionnaire</td></tr>
+      <tr><td>Will you require sponsorship?</td><td><span class="tag t-green">Known</span></td><td class="q">Questionnaire</td></tr>
+      <tr><td>Have you worked for this company before?</td><td><span class="tag t-green">Known</span></td><td class="q">Questionnaire (default no)</td></tr>
+      <tr><td>Current or previous employer</td><td><span class="tag t-green">Known</span></td><td class="q">Resume</td></tr>
+    </table></div>
+    <p class="sub" style="margin-top:12px">Every question is covered, so this job would be submitted with no input from you.</p>
+  </section>
+
+  <section>
+    <h2>Why a browser, not an API</h2>
+    <div class="grid g2" style="margin-top:18px">
+      <div class="card"><span class="tag t-green">Open</span><h3 style="margin-top:10px">Reading jobs</h3><p>Job feeds are public. Greenhouse even lists each form's questions, so risky jobs can be parked before a browser opens.</p></div>
+      <div class="card"><span class="tag t-red">Closed</span><h3 style="margin-top:10px">Submitting by API</h3><p>That needs the employer's private key. So the agent fills in the public web form, like a person would.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>What gets stored</h2>
+    <p class="sub">Six tables. All of it is yours to delete.</p>
+    <div class="chips">
+      <span class="chip code">profile</span>
+      <span class="chip code">answers</span>
+      <span class="chip code">companies</span>
+      <span class="chip code">jobs</span>
+      <span class="chip code">applications</span>
+      <span class="chip code">application_answers</span>
+    </div>
+  </section>
+
+  <div class="next"><a class="btn" href="tech-stack.html">Next: Tech stack →</a></div>
+  <footer>Planning document · December 2026 · Nothing is built yet.</footer>
+</div>
+</body>
+</html>

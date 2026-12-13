@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tech stack — Auto AI job application</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav><div class="wrap">
+  <span class="brand">Auto AI job application</span>
+  <a href="index.html">How it works</a>
+  <a href="under-the-hood.html">Under the hood</a>
+  <a class="on" href="tech-stack.html">Tech stack</a>
+  <a href="build-plan.html">Build plan</a>
+</div></nav>
+
+<div class="wrap">
+
+  <header class="hero">
+    <div class="eyebrow">3 of 4 · The tools</div>
+    <h1>Next.js, Neon and OpenAI, deployed on Cloudflare.</h1>
+    <p class="lead">We start from the <code>claude-nextjs-supabase-template</code> repo for its Next.js setup and harness, and swap Supabase for Neon.</p>
+  </header>
+
+  <section>
+    <h2>The stack</h2>
+    <p class="sub">Green comes with the template. Blue is what we add.</p>
+    <div class="grid g3">
+      <div class="card"><span class="tag t-green">In template</span><h3 style="margin-top:10px">Next.js 16</h3><p>The web app: upload, questionnaire, dashboard. App Router, React 19, strict TypeScript.</p></div>
+      <div class="card"><span class="tag t-green">In template</span><h3 style="margin-top:10px">Tailwind CSS v4</h3><p>Styling for every screen.</p></div>
+      <div class="card"><span class="tag t-green">In template</span><h3 style="margin-top:10px">Quality checks</h3><p>Biome, ESLint, Jest, Playwright tests and GitHub Actions. One command: <code>pnpm verify</code>.</p></div>
+      <div class="card"><span class="tag t-blue">We add</span><h3 style="margin-top:10px">Neon</h3><p>The Postgres database, used through Drizzle. Replaces Supabase. The CLI is installed and signed in.</p></div>
+      <div class="card"><span class="tag t-blue">We add</span><h3 style="margin-top:10px">OpenAI API</h3><p>Reads the resume, scores jobs, sorts form fields, drafts open answers.</p></div>
+      <div class="card"><span class="tag t-blue">We add</span><h3 style="margin-top:10px">Playwright worker</h3><p>A small Node program that drives a real browser to fill and submit forms.</p></div>
+      <div class="card"><span class="tag t-blue">We add</span><h3 style="margin-top:10px">Cloudflare</h3><p>Hosts the web app on Workers through the OpenNext adapter. R2 stores resumes and screenshots.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>What Neon does not cover</h2>
+    <p class="sub">Supabase bundled three things. Neon is the database only, so two need a new home.</p>
+    <div class="grid g2">
+      <div class="card amber">
+        <span class="tag t-amber">To decide</span>
+        <h3 style="margin-top:10px">Sign-in</h3>
+        <p>Suggested: Better Auth, which keeps users in the same Neon database. A single-user demo can skip sign-in at first.</p>
+      </div>
+      <div class="card green">
+        <span class="tag t-green">Settled</span>
+        <h3 style="margin-top:10px">File storage</h3>
+        <p>Cloudflare R2, private. It comes with the hosting, so no extra service.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Where each piece runs</h2>
+    <p class="sub">Two programs share one Neon database.</p>
+
+    <div class="lane">
+      <div class="lane-title">Web app · on Cloudflare</div>
+      <div class="flow">
+        <div class="box">Your browser<small>upload, answers, dashboard</small></div><span class="arrow">↔</span>
+        <div class="box hi">Next.js on Workers<small>saves data, parses resume</small></div><span class="arrow">↔</span>
+        <div class="box ok">Neon<small>Postgres database</small></div><span class="arrow">+</span>
+        <div class="box">R2<small>resumes · screenshots</small></div>
+      </div>
+    </div>
+
+    <div class="lane">
+      <div class="lane-title">Form-filling worker · on a laptop first</div>
+      <div class="flow">
+        <div class="box ok">Neon<small>apply queue</small></div><span class="arrow">→</span>
+        <div class="box hi">Worker<small>Node + Playwright</small></div><span class="arrow">↔</span>
+        <div class="box">OpenAI API<small>score, sort, draft</small></div><span class="arrow">→</span>
+        <div class="box">Career pages<small>Greenhouse · Lever · Ashby</small></div>
+      </div>
+    </div>
+
+    <div class="note"><b>Why a separate worker?</b> Filling a form takes minutes and needs a full browser. Server functions are built for short requests, so the long-running part lives in its own program. Both are TypeScript in one repo.</div>
+    <div class="note" style="margin-top:12px"><b>Where does the worker live later?</b> Cloudflare can run Playwright through its Browser Rendering service. We test that after the forms work on a laptop — career pages may show more CAPTCHAs to a data-centre browser.</div>
+  </section>
+
+  <section>
+    <h2>The Claude Code harness</h2>
+    <p class="sub">The template's <code>.claude/</code> folder gives every teammate the same AI helpers.</p>
+    <div class="grid g3">
+      <div class="card"><h3>9 subagents</h3><p>planner, architect, code-reviewer, security-reviewer, tdd-guide, e2e-runner and more.</p></div>
+      <div class="card"><h3>15 commands</h3><p><code>/plan</code> <code>/tdd</code> <code>/e2e</code> <code>/code-review</code> <code>/verify</code> <code>/build-fix</code> …</p></div>
+      <div class="card"><h3>10 skills + hooks</h3><p>Frontend and backend patterns, security review, auto-formatting on every edit.</p></div>
+    </div>
+
+    <h3 style="margin-top:28px">How we will use it</h3>
+    <div class="table-wrap" style="margin-top:10px"><table>
+      <tr><th>When</th><th>Use</th><th>Why</th></tr>
+      <tr><td>Starting each phase</td><td><code>/plan</code></td><td class="q">Break the phase into small steps</td></tr>
+      <tr><td>Parser, matcher, field sorter</td><td><code>/tdd</code></td><td class="q">These must be right; tests come first</td></tr>
+      <tr><td>Upload, questionnaire, dashboard</td><td><code>/e2e</code></td><td class="q">Check the screens work end to end</td></tr>
+      <tr><td>Anything touching personal data</td><td>security-reviewer</td><td class="q">Resumes and visa answers are sensitive</td></tr>
+      <tr><td>Before every push</td><td><code>/verify</code></td><td class="q">Lint, types and tests in one go</td></tr>
+    </table></div>
+  </section>
+
+  <section>
+    <h2>Three template changes</h2>
+    <p class="sub">Checked against the repo on 14 December 2026.</p>
+    <div class="grid g3">
+      <div class="card amber">
+        <span class="tag t-amber">No design skill</span>
+        <h3 style="margin-top:10px">Design</h3>
+        <p>The template has <code>frontend-patterns</code> but nothing for visual design. Fix: copy one <code>DESIGN.md</code> from your <code>awesome-design-md</code> repo (Linear, Notion, Stripe…) into the project so every screen follows one look.</p>
+      </div>
+      <div class="card amber">
+        <span class="tag t-amber">No MCP servers</span>
+        <h3 style="margin-top:10px">MCP</h3>
+        <p>None are configured in the template. Fix: add a <code>.mcp.json</code> with Neon (database work) and Playwright (testing forms in a browser).</p>
+      </div>
+      <div class="card amber">
+        <span class="tag t-amber">Supabase wired in</span>
+        <h3 style="margin-top:10px">Database</h3>
+        <p>Remove the Supabase client files, packages and env vars. Add Drizzle with the Neon driver and one <code>DATABASE_URL</code>.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Build order</h2>
+    <p class="sub">Each phase ends with something you can show.</p>
+    <div class="flow">
+      <div class="box"><span class="tag t-blue">1</span>Resume → profile</div><span class="arrow">→</span>
+      <div class="box"><span class="tag t-blue">2</span>Find and score jobs</div><span class="arrow">→</span>
+      <div class="box"><span class="tag t-blue">3</span>Fill forms, dry-run</div><span class="arrow">→</span>
+      <div class="box"><span class="tag t-blue">4</span>Submit + dashboard</div><span class="arrow">→</span>
+      <div class="box"><span class="tag t-blue">5</span>More job sites</div>
+    </div>
+  </section>
+
+  <div class="next"><a class="btn" href="build-plan.html">Next: Build plan →</a></div>
+  <footer>Planning document · December 2026 · Nothing is built yet.</footer>
+</div>
+</body>
+</html>

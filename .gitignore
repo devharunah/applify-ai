@@ -9,3 +9,11 @@ test-results/
 playwright-report/
 .playwright/
 next-env.d.ts
+
+# Cloudflare
+.dev.vars
+.wrangler/
+.open-next/
+
+# Never commit real resumes, screenshots or personal data
+/local-data/
