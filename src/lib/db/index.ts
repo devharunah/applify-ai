@@ -18,7 +18,7 @@ async function connect(): Promise<Db> {
     throw new Error("Missing environment variable DATABASE_URL. See .env.example.");
   }
 
-  const { createLocalDb } = await import("./local");
+  const { createLocalDb } = await import("@/lib/db/local");
   return createLocalDb(process.env["LOCAL_DB_DIR"] ?? "local-data/pglite");
 }
 
