@@ -1,0 +1,22 @@
+Priya Raman
+Junior Data Analyst
+priya.raman@example.com • +44 20 7946 0958 • Leeds, United Kingdom
+
+Profile
+Recent graduate who enjoys turning messy spreadsheets into clear answers.
+
+Work Experience
+Junior Data Analyst at Northwind Retail
+Sep 2025 - Present
+• Built weekly sales dashboards in Power BI.
+• Automated a monthly report with Python.
+
+Education
+BSc Mathematics, University of Example
+2025
+
+Skills
+SQL, Python, Power BI, Excel
+
+Languages
+English, Tamil

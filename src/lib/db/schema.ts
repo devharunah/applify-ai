@@ -42,6 +42,8 @@ export const profile = pgTable(
     data: jsonb("data").notNull(),
     resumeKey: text("resume_key"),
     resumeFilename: text("resume_filename"),
+    /** How `data` was produced: `ai`, `offline` (no OpenAI key) or `none` (could not read the file). */
+    parseMethod: text("parse_method"),
     confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
     ...timestamps,
   },

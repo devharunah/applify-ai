@@ -1,0 +1,13 @@
+Tomás Rivera
+tomas.rivera@example.com
+
+OBJECTIVE
+First-year student looking for a summer internship in software.
+
+EDUCATION
+Bachelor of Engineering in Software Engineering, Example Polytechnic
+Expected 2029
+
+TECHNICAL SKILLS
+Languages: Java, Python
+Tools: Git, Linux

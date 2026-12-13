@@ -57,6 +57,18 @@ export default async function ResumePage({
               View the stored file
             </a>
           </p>
+          <dl className="mt-4 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[max-content_1fr]">
+            <dt className="text-ink-tertiary">Name</dt>
+            <dd className="text-ink">{current.data.fullName ?? "Not found"}</dd>
+            <dt className="text-ink-tertiary">Level</dt>
+            <dd className="text-ink">{current.data.seniority ?? "Not found"}</dd>
+            <dt className="text-ink-tertiary">Skills found</dt>
+            <dd className="text-ink">{current.data.skills.length}</dd>
+            <dt className="text-ink-tertiary">Read by</dt>
+            <dd className="text-ink">
+              {current.parseMethod === "ai" ? "AI" : "Basic rules (no OpenAI key is set)"}
+            </dd>
+          </dl>
         </Card>
       ) : null}
     </>
