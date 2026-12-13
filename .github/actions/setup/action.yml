@@ -1,0 +1,17 @@
+name: Setup
+description: pnpm (version read from packageManager in package.json), Node 22 with the pnpm store cached, and a frozen install. Run actions/checkout first.
+
+runs:
+  using: composite
+  steps:
+    # No `version:` here on purpose: pnpm/action-setup reads packageManager, so the pin lives in one place.
+    - uses: pnpm/action-setup@v4
+
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+        cache: pnpm
+
+    - name: Install dependencies
+      shell: bash
+      run: pnpm install --frozen-lockfile
