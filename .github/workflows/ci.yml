@@ -92,10 +92,29 @@ jobs:
           path: playwright-report/
           retention-days: 7
 
+  cloudflare:
+    name: cloudflare build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - name: Build the Worker bundle
+        run: pnpm cf:build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+      - name: The bundle exists and leaves the embedded Postgres out
+        run: |
+          test -f .open-next/worker.js
+          du -sh .open-next/server-functions
+          if find .open-next -name '*.wasm' | grep -i -E 'pglite|postgres'; then
+            echo "::error::The embedded Postgres ended up in the Worker bundle."; exit 1
+          fi
+
   # One stable check name ("ci") to require in branch protection, however many jobs sit above.
   ci:
     if: always()
-    needs: [lint, typecheck, test, build, e2e]
+    needs: [lint, typecheck, test, build, cloudflare, e2e]
     runs-on: ubuntu-latest
     steps:
       - name: Every job passed or was skipped

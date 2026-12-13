@@ -28,6 +28,9 @@ and `docs/05-build-workflow.md` for the work items and the merge-on-green loop.
 | `src/app/` | Routes, layouts and pages |
 | `src/lib/` | Pure modules shared by the web app and the worker |
 | `src/lib/env.ts` | `requireEnv`. Every environment variable goes through it |
+| `src/lib/db/` | Schema and `getDb()` |
+| `src/lib/storage/` | `getFileStore()`: R2 on Cloudflare, `local-data/files` elsewhere |
+| `src/proxy.ts` | The password gate. Next.js 16 calls middleware `proxy` |
 | `worker/` | The application agent. Never imported by `src/app/` |
 | `docs/` | Planning documents and the HTML walkthrough |
 | `DESIGN.md` | The design system. Use the tokens in `src/app/globals.css`, never raw hex values |
@@ -150,16 +153,22 @@ the PR, is the gate.
 | Workflow | When | What |
 |---|---|---|
 | `ci.yml` | Every PR, pushes to `main` and `staging` | Lint, typecheck, unit tests, build and Playwright run as parallel jobs. Require the single `ci` gate check in branch protection |
-| `deploy.yml` | Every PR, and after CI passes on `main` | A Vercel preview per PR (its URL is commented on the PR), then production. A smoke test runs after each deploy |
+| `deploy.yml` | After CI passes on `main` | Applies database migrations, builds the Worker with OpenNext, deploys to Cloudflare, then checks `/api/health` |
 | `dependabot.yml` | Weekly | Grouped npm minor and patch updates, and GitHub Actions updates |
 
 Setup is shared through `.github/actions/setup`, which installs pnpm from `packageManager` and Node 22.
 
-To turn deploys on:
-1. Create the Vercel project and leave its Git integration disconnected, so this workflow is the only path to production.
-2. Add the repository secrets `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`. The two IDs are in `.vercel/project.json` after `vercel link`.
+`pnpm cf:build` does not finish on Windows without Developer Mode, because OpenNext creates
+symlinks. The `cloudflare build` CI job is the proof that the Worker bundle builds.
 
-Until those secrets exist, the deploy job skips and CI stays green.
+To turn deploys on (each of these needs a person):
+1. Create the R2 bucket: `pnpm exec wrangler r2 bucket create auto-ai-job-application-files`.
+2. Add the repository secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and `DATABASE_URL`.
+3. Set the Worker's own secrets with `pnpm exec wrangler secret put <NAME>`: `DATABASE_URL`,
+   `OPENAI_API_KEY`, `APP_PASSWORD`, `WORKER_TOKEN`.
+
+Until the Cloudflare secrets exist, the deploy job skips and stays green. The deployed app answers
+503 to everything until `APP_PASSWORD` is set, so it is never open to the public by accident.
 
 ## What the harness adds
 

@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "auto-ai-job-application",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "observability": { "enabled": true },
+  // Resumes and screenshots. Private: nothing in this bucket has a public URL.
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "auto-ai-job-application-files" }],
+  "vars": {
+    "FILE_STORE": "r2",
+    // The deployed app refuses every request until APP_PASSWORD is set as a secret.
+    "REQUIRE_PASSWORD": "true"
+  }
+  // Secrets, set with `wrangler secret put`: DATABASE_URL, OPENAI_API_KEY, APP_PASSWORD, WORKER_TOKEN
+}
