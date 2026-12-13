@@ -1,7 +1,10 @@
 import type { Route } from "next";
 import Link from "next/link";
 
-const items: { href: Route; label: string }[] = [{ href: "/resume", label: "Resume" }];
+const items: { href: Route; label: string }[] = [
+  { href: "/resume", label: "Resume" },
+  { href: "/profile", label: "Profile" },
+];
 
 export function Nav() {
   return (

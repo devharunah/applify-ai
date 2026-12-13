@@ -54,7 +54,7 @@ export async function POST(request: Request) {
 
   if (previous?.resumeKey) await store.delete(previous.resumeKey);
 
-  return NextResponse.redirect(new URL("/resume?uploaded=1", request.url), 303);
+  return NextResponse.redirect(new URL("/profile?uploaded=1", request.url), 303);
 }
 
 /** Streams the stored resume back, so the owner can check what the app holds. */

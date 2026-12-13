@@ -4,7 +4,9 @@ const isCI = Boolean(process.env["CI"]);
 
 export default defineConfig({
   testDir: "./e2e",
-  fullyParallel: true,
+  // The app holds one user's data, so spec files that write must not run side by side.
+  fullyParallel: false,
+  workers: 1,
   forbidOnly: isCI,
   retries: isCI ? 2 : 0,
   reporter: [["list"], ["html", { open: "never" }]],

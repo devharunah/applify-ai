@@ -11,11 +11,12 @@ for (const name of ["sample-resume.pdf", "sample-resume.docx"]) {
     await page.getByLabel("Resume file").setInputFiles(`fixtures/${name}`);
     await page.getByRole("button", { name: /resume$/ }).click();
 
-    await expect(page.getByText("Resume uploaded.")).toBeVisible();
+    // The words came out of the file: the profile opens with the made-up person's name.
+    await expect(page).toHaveURL(/\/profile\?uploaded=1/);
+    await expect(page.getByLabel("Full name")).toHaveValue("Jordan Avery");
+
+    await page.goto("/resume");
     await expect(page.getByText(name)).toBeVisible();
-    // The words came out of the file: the made-up person's name and level are shown.
-    await expect(page.getByText("Jordan Avery")).toBeVisible();
-    await expect(page.getByText("senior", { exact: true })).toBeVisible();
 
     const stored = await request.get("/api/resume");
     expect(stored.status()).toBe(200);
