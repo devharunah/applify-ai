@@ -7,7 +7,7 @@ const nextConfig: NextConfig = {
   // `router.push` is a compile error rather than a 404 someone finds later.
   typedRoutes: true,
   // The embedded Postgres used outside production ships WebAssembly; let Node load it as is.
-  serverExternalPackages: ["@electric-sql/pglite"],
+  serverExternalPackages: ["@electric-sql/pglite", "unpdf"],
   // The Cloudflare build swaps the embedded Postgres for a stub: it is megabytes of
   // WebAssembly the Worker never needs, because production always has DATABASE_URL.
   ...(forCloudflare

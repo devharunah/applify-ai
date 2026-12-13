@@ -10,7 +10,7 @@ export interface StoredProfile {
   resumeKey: string | null;
   resumeFilename: string | null;
   confirmedAt: Date | null;
-  /** How the current data was produced: `ai`, `offline` or `edited`. */
+  parseMethod: string | null;
   updatedAt: Date;
 }
 
@@ -24,6 +24,7 @@ export async function getProfile(db: Db, userId = DEFAULT_USER_ID): Promise<Stor
     data: parsed.success ? parsed.data : emptyProfile(),
     resumeKey: row.resumeKey,
     resumeFilename: row.resumeFilename,
+    parseMethod: row.parseMethod,
     confirmedAt: row.confirmedAt,
     updatedAt: row.updatedAt,
   };
@@ -32,19 +33,27 @@ export async function getProfile(db: Db, userId = DEFAULT_USER_ID): Promise<Stor
 /** Records a newly uploaded resume. A new resume means the profile needs checking again. */
 export async function saveResume(
   db: Db,
-  input: { resumeKey: string; resumeFilename: string; data?: Profile },
+  input: { resumeKey: string; resumeFilename: string; data?: Profile; parseMethod?: string },
   userId = DEFAULT_USER_ID,
 ): Promise<void> {
   const data = input.data ?? emptyProfile();
+  const parseMethod = input.parseMethod ?? "none";
   const now = new Date();
 
   await db
     .insert(profile)
-    .values({ userId, data, resumeKey: input.resumeKey, resumeFilename: input.resumeFilename })
+    .values({
+      userId,
+      data,
+      parseMethod,
+      resumeKey: input.resumeKey,
+      resumeFilename: input.resumeFilename,
+    })
     .onConflictDoUpdate({
       target: profile.userId,
       set: {
         data,
+        parseMethod,
         resumeKey: input.resumeKey,
         resumeFilename: input.resumeFilename,
         confirmedAt: null,

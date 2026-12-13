@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 
+import { getAi } from "@/lib/ai";
 import { getDb } from "@/lib/db";
 import { getProfile, saveResume } from "@/lib/profile/repo";
+import { extractResumeText } from "@/lib/resume/extract";
+import { type ParsedResume, parseResume } from "@/lib/resume/parse";
 import { checkResumeFile } from "@/lib/resume/validate";
 import { getFileStore } from "@/lib/storage";
 
@@ -28,8 +31,26 @@ export async function POST(request: Request) {
   const previous = await getProfile(db);
   const resumeKey = `resumes/${crypto.randomUUID()}.${check.kind}`;
 
+  // Read the resume before storing anything, so a file we cannot read changes nothing.
+  let parsed: ParsedResume;
+  try {
+    const text = await extractResumeText(data, check.kind);
+    if (text.length < 30) {
+      return back(request, "No text found in that file. If it is a scan, upload a text-based PDF.");
+    }
+    parsed = await parseResume(text, await getAi());
+  } catch (error) {
+    console.error("Resume parsing failed", error);
+    return back(request, "That file could not be read. Try saving it again as a PDF.");
+  }
+
   await store.put(resumeKey, data, check.contentType);
-  await saveResume(db, { resumeKey, resumeFilename: file.name.slice(0, 200) });
+  await saveResume(db, {
+    resumeKey,
+    resumeFilename: file.name.slice(0, 200),
+    data: parsed.profile,
+    parseMethod: parsed.method,
+  });
 
   if (previous?.resumeKey) await store.delete(previous.resumeKey);
 
