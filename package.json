@@ -44,6 +44,6 @@
     "jest-environment-jsdom": "^29.7.0",
     "jiti": "^2.7.0",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^6"
   }
 }
