@@ -58,6 +58,16 @@ that only exists in someone's `.env.local` does not exist.
 `DATABASE_URL` and `OPENAI_API_KEY` are server only. If a file that reads them is reachable from a
 client component, they ship to the browser.
 
+## Database
+
+`getDb()` from `src/lib/db` is the only way to reach the database. With `DATABASE_URL` set it talks
+to Neon; without it, it opens an embedded Postgres (PGlite) under `local-data/`, which is how
+development, Jest and CI run with no credentials. Neon's HTTP driver has no interactive
+transactions, so do not use `db.transaction`.
+
+Change `src/lib/db/schema.ts`, run `pnpm db:generate`, and commit the new file in `drizzle/`. The
+embedded database applies migrations on start; Neon gets them from `pnpm db:migrate`.
+
 ## TypeScript
 
 `strict` is on, and so are the flags `strict` leaves out. The ones that change how you write code:
@@ -89,7 +99,8 @@ commit it back.
 
 This is the line that decides where a test goes:
 
-- **Jest** covers pure modules. No DOM that matters, no network, no database.
+- **Jest** covers pure modules. No DOM that matters, no network. A test that needs tables opens
+  the in-memory database with `createLocalDb()` and starts with `/** @jest-environment node */`.
 - **Playwright** covers anything that renders, fetches or runs on the server. It boots the real
   app, so it is the only place that can prove a Server Action actually runs. A `"use server"`
   module typechecks cleanly and still fails the first time a person presses submit.
