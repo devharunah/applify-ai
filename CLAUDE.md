@@ -2,19 +2,23 @@
 
 # CLAUDE.md
 
-> Replace the bracketed parts with your project's own. Everything else is the template's
-> standing contract and is meant to survive.
-
 ## Project context
 
-**[Project name]** is [one sentence on what it is and who it serves].
+**Auto AI job application** reads a job seeker's resume, asks one short questionnaire, then finds
+well-matched jobs on company career pages and submits the applications without interrupting them.
+
+Read `docs/02-product-requirements.md` for what it must do, `docs/03-technical-design.md` for how,
+and `docs/05-build-workflow.md` for the work items and the merge-on-green loop.
 
 **Stack**
 
 - Framework: Next.js 16, App Router
 - Language: TypeScript, strict
-- UI: React 19, Tailwind CSS v4 through PostCSS
-- Data: Supabase, via `@supabase/ssr`
+- UI: React 19, Tailwind CSS v4 through PostCSS. Look and feel follows `DESIGN.md`
+- Data: Neon Postgres through Drizzle
+- AI: OpenAI API, structured outputs
+- Hosting: Cloudflare Workers through OpenNext; files in R2
+- Form filling: a separate Node worker using Playwright, in `worker/`
 - Package manager: pnpm, pinned in `packageManager`
 
 **Layout**
@@ -22,15 +26,26 @@
 | Path | What lives there |
 |---|---|
 | `src/app/` | Routes, layouts and pages |
-| `src/lib/` | Pure modules and the Supabase clients |
-| `src/lib/supabase/server.ts` | Server client. Reads cookies through `next/headers` |
-| `src/lib/supabase/browser.ts` | Browser client |
+| `src/lib/` | Pure modules shared by the web app and the worker |
 | `src/lib/env.ts` | `requireEnv`. Every environment variable goes through it |
+| `worker/` | The application agent. Never imported by `src/app/` |
+| `docs/` | Planning documents and the HTML walkthrough |
+| `DESIGN.md` | The design system. Use the tokens in `src/app/globals.css`, never raw hex values |
 | `next.config.ts` | Next config. Typed, and where `typedRoutes` and `typedEnv` are switched on |
 | `eslint.config.ts` | ESLint flat config. TypeScript, loaded through `jiti` |
 | `e2e/` | Playwright. Anything that renders or fetches belongs here |
 | `**/__tests__/` | Jest. Pure modules only |
 | `.claude/` | The Claude Code harness. See `.claude/README.md` |
+
+## Rules this product never breaks
+
+- Never state a skill, qualification or number of years the resume does not support.
+- Never guess a legal or factual answer. Park the job instead.
+- Never solve or bypass a CAPTCHA. Park the job instead.
+- Never automate LinkedIn or Indeed.
+- Real submission is off unless `ALLOW_REAL_SUBMIT=true`. Tests never set it.
+- This repository is public. Never commit resumes, screenshots, keys or real personal data.
+  Use the made-up sample person in `fixtures/`.
 
 ## Environment
 
@@ -40,8 +55,8 @@ fails at the point of use with a message naming the variable and pointing at `.e
 Add every new variable to `.env.example` in the same commit as the code that reads it. A variable
 that only exists in someone's `.env.local` does not exist.
 
-The service role key is server only. If a file that imports it is reachable from a client
-component, that key ships to the browser.
+`DATABASE_URL` and `OPENAI_API_KEY` are server only. If a file that reads them is reachable from a
+client component, they ship to the browser.
 
 ## TypeScript
 
@@ -74,7 +89,7 @@ commit it back.
 
 This is the line that decides where a test goes:
 
-- **Jest** covers pure modules. No DOM that matters, no network, no Supabase.
+- **Jest** covers pure modules. No DOM that matters, no network, no database.
 - **Playwright** covers anything that renders, fetches or runs on the server. It boots the real
   app, so it is the only place that can prove a Server Action actually runs. A `"use server"`
   module typechecks cleanly and still fails the first time a person presses submit.
@@ -115,7 +130,9 @@ Never push to `main`. Everything goes through a PR, and `main` stays deployable.
 <type>/<short-description>
 ```
 
-CI runs on every PR and must be green before merge.
+CI runs on every PR and must be green before merge. Once it is green, merge at once (squash) and
+move to the next work item. If GitHub Actions cannot run, a passing local `pnpm verify`, pasted into
+the PR, is the gate.
 
 ## CI/CD
 

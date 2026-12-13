@@ -1,69 +1,66 @@
-# claude-nextjs-supabase-template
+# Auto AI job application
 
-A Next.js 16 and Supabase starter that arrives with a working Claude Code setup: nine subagents,
-fifteen slash commands, ten skills, standing rules, and session hooks that survive compaction.
+Upload a resume, answer one short questionnaire, and the app finds well-matched jobs and submits the applications for you — without stopping to ask anything along the way.
 
-Use it as a GitHub template, or `gh repo create <name> --template devharunah/claude-nextjs-supabase-template`.
+**Status:** in build. Follow progress in [05 — Build workflow](docs/05-build-workflow.md).
 
-## What you get
+## How it works
 
-**The app**
+1. **Read the resume** — builds a profile of skills, experience and seniority.
+2. **Ask once** — a single questionnaire covers work eligibility, location, pay, availability and preferences.
+3. **Find and score jobs** — from company career pages on Greenhouse, Lever and Ashby.
+4. **Apply** — fills and submits the form for jobs above the match threshold.
+5. **Park, don't guess** — if a form asks a legal or factual question the app cannot answer truthfully, that job is set aside for later and the run continues.
+6. **Keep a record** — every answer submitted is logged and visible in a dashboard.
 
-- Next.js 16, App Router, React 19, TypeScript strict, plus the strictness flags `strict`
-  itself leaves off, and typed routes and typed env vars from `next.config.ts`
-- Tailwind CSS v4 through PostCSS
-- Supabase through `@supabase/ssr`, a server client and a browser client, both behind `requireEnv`
-- Biome for formatting and lint, ESLint for the Next rules
-- Jest for pure modules, Playwright for anything that renders or fetches
+## Documents
 
-**The CI**
+| Document | What it covers |
+|---|---|
+| [01 — Market research](docs/01-market-research.md) | Competitors, risks, job data sources, our positioning |
+| [02 — Product requirements](docs/02-product-requirements.md) | User journey, the questionnaire, requirements, the answer policy |
+| [03 — Technical design](docs/03-technical-design.md) | Components, data, suggested tools, privacy |
+| [04 — Roadmap](docs/04-roadmap.md) | Build phases, roles, demo script, risks |
+| [05 — Build workflow](docs/05-build-workflow.md) | The 21 work items, the merge-on-green loop, what "green" means |
 
-Four jobs in `.github/workflows/ci.yml`, sharing one composite setup action: lint, typecheck plus
-production build, unit tests, and E2E gated behind the other three. The Playwright report uploads
-as an artifact on failure.
+## Visual walkthrough
 
-**The harness**
+Four short HTML pages — open the first one in a browser and follow the links. The fourth is the [build plan](docs/html/build-plan.html).
 
-`.claude/`, vendored from [everything-claude-code](https://github.com/devharunah/everything-claude-code)
-and adapted so it actually runs on this stack and on Windows. Read `.claude/README.md` for what
-changed and why.
+| Page | What it shows |
+|---|---|
+| [How it works](docs/html/index.html) | The six steps, what you are asked, what happens to each job |
+| [Under the hood](docs/html/under-the-hood.html) | The pipeline and how each form field is answered |
+| [Tech stack](docs/html/tech-stack.html) | Next.js, Neon, OpenAI, the worker and the Claude Code harness |
 
-## Getting started
+## Key decisions so far
+
+- Built with Next.js, a Neon Postgres database and the OpenAI API, deployed on Cloudflare, starting from `devharunah/claude-nextjs-supabase-template` with Supabase removed.
+
+- Company career pages only in version 1. No LinkedIn or Indeed, because their rules prohibit automation.
+- The app never invents skills or experience and never bypasses CAPTCHAs.
+- Quality over volume: a match threshold and a daily cap.
+
+## Running it
 
 ```bash
 pnpm install
-cp .env.example .env.local
-```
-
-Fill in `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, then:
-
-```bash
+cp .env.example .env.local   # then fill in the values
 pnpm dev
 ```
-
-## Then do these four things
-
-1. Fill in the bracketed parts of `CLAUDE.md`. The file is the contract every Claude session reads
-   first, and a template that still says `[Project name]` teaches it nothing.
-2. Rename the project in `package.json`.
-3. Add your Supabase secrets under Settings, Secrets and variables, Actions. The E2E job falls
-   back to a local URL so it stays green until you do.
-4. Decide your deploy target. `ci.yml` has a comment marking where the deploy steps attach.
-
-## Commands
 
 | Command | What it does |
 |---|---|
 | `pnpm dev` | Dev server on port 3000 |
-| `pnpm verify` | lint, typecheck, Jest, Playwright. Run it before every push |
-| `pnpm check` | Biome |
-| `pnpm lint:fix` | ESLint and Biome, writing fixes |
-| `pnpm test` | Jest |
-| `pnpm e2e` | Playwright |
-| `pnpm typecheck` | Regenerates route and env types, then runs `tsc --noEmit` |
+| `pnpm verify` | Lint, typecheck, unit tests and browser tests. Run it before every push |
+| `pnpm test` | Unit tests |
+| `pnpm e2e` | Browser tests |
+
+This repository is public. Never commit resumes, screenshots, keys or real personal data.
 
 ## Credit
 
-The Claude Code configuration is MIT licensed work by Affaan Mustafa, from
-[everything-claude-code](https://github.com/affaan-m/everything-claude-code). The Next.js and
-Supabase base follows `Aaron-Douglas/nextjs-supabase-starter`.
+Started from [claude-nextjs-supabase-template](https://github.com/devharunah/claude-nextjs-supabase-template).
+The Claude Code configuration in `.claude/` is MIT licensed work by Affaan Mustafa, from
+[everything-claude-code](https://github.com/affaan-m/everything-claude-code). `DESIGN.md` comes from
+[awesome-design-md](https://github.com/devharunah/awesome-design-md).

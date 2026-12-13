@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build plan — Auto AI job application</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav><div class="wrap">
+  <span class="brand">Auto AI job application</span>
+  <a href="index.html">How it works</a>
+  <a href="under-the-hood.html">Under the hood</a>
+  <a href="tech-stack.html">Tech stack</a>
+  <a class="on" href="build-plan.html">Build plan</a>
+</div></nav>
+
+<div class="wrap">
+
+  <header class="hero">
+    <div class="eyebrow">4 of 4 · The work</div>
+    <h1>21 small pieces. Each one merges when it is green.</h1>
+    <p class="lead">Every piece is one pull request, goes through the same loop, and ships the moment its checks pass.</p>
+  </header>
+
+  <section>
+    <h2>The loop</h2>
+    <p class="sub">Same seven steps for every work item.</p>
+    <div class="flow">
+      <div class="box">Branch</div><span class="arrow">→</span>
+      <div class="box">Build<small>with tests</small></div><span class="arrow">→</span>
+      <div class="box">Verify<small><code>pnpm verify</code></small></div><span class="arrow">→</span>
+      <div class="box">Pull request</div><span class="arrow">→</span>
+      <div class="box ok">Green?<small>merge at once</small></div><span class="arrow">→</span>
+      <div class="box hi">Deploy<small>Cloudflare</small></div><span class="arrow">→</span>
+      <div class="box">Next item</div>
+    </div>
+  </section>
+
+  <section>
+    <h2>What "green" means</h2>
+    <p class="sub">One of these two, whichever is available.</p>
+    <div class="grid g2">
+      <div class="card green"><span class="tag t-green">Normal</span><h3 style="margin-top:10px">GitHub CI passes</h3><p>Lint, types and build, unit tests, browser tests.</p></div>
+      <div class="card amber"><span class="tag t-amber">Fallback</span><h3 style="margin-top:10px">Local checks pass</h3><p>If GitHub CI cannot start, <code>pnpm verify</code> passing on the laptop counts. The output goes in the pull request.</p></div>
+    </div>
+    <div class="note" style="margin-top:14px"><b>Why public?</b> GitHub runs CI for free on public repos. So this repo is public — which means resumes, keys and real personal data never get committed.</div>
+  </section>
+
+  <section>
+    <h2>What still waits for you</h2>
+    <p class="sub">Merging is automatic. These are not.</p>
+    <div class="chips">
+      <span class="chip">API keys and logins</span>
+      <span class="chip">Turning on real submissions</span>
+      <span class="chip">Anything that costs money</span>
+      <span class="chip">Picking the design</span>
+      <span class="chip">Picking the companies</span>
+    </div>
+  </section>
+
+  <section>
+    <h2>The work items</h2>
+    <p class="sub">Done in order. Each stage ends with something you can show.</p>
+
+    <h3 style="margin-top:8px"><span class="tag t-blue">Stage 0</span> Foundation</h3>
+    <div class="table-wrap" style="margin:10px 0 6px"><table>
+      <tr><td><code>0.1</code></td><td>Repo from the template, Supabase removed, design file added</td><td class="q">Checks pass on a clean copy</td></tr>
+      <tr><td><code>0.2</code></td><td>Neon database with the six tables</td><td class="q">A test reads and writes a row</td></tr>
+      <tr><td><code>0.3</code></td><td>Cloudflare deploy and R2 storage</td><td class="q">Home page loads at a live address</td></tr>
+    </table></div>
+    <p class="sub">Shows: a live, empty app that deploys itself.</p>
+
+    <h3><span class="tag t-blue">Stage 1</span> Resume to profile</h3>
+    <div class="table-wrap" style="margin:10px 0 6px"><table>
+      <tr><td><code>1.1</code></td><td>Resume upload</td><td class="q">PDF and Word files save and read back</td></tr>
+      <tr><td><code>1.2</code></td><td>Resume parser (OpenAI)</td><td class="q">Five sample resumes parse correctly</td></tr>
+      <tr><td><code>1.3</code></td><td>Profile review screen</td><td class="q">Edits stick after reload</td></tr>
+      <tr><td><code>1.4</code></td><td>One-time questionnaire</td><td class="q">Every answer saves and reloads</td></tr>
+    </table></div>
+    <p class="sub">Shows: upload a resume, see your profile, answer once.</p>
+
+    <h3><span class="tag t-blue">Stage 2</span> Find and match</h3>
+    <div class="table-wrap" style="margin:10px 0 6px"><table>
+      <tr><td><code>2.1</code></td><td>Job ingester for three job sites</td><td class="q">Jobs land in one table, no duplicates</td></tr>
+      <tr><td><code>2.2</code></td><td>Hard filters</td><td class="q">Each filter has tests</td></tr>
+      <tr><td><code>2.3</code></td><td>AI scoring and ranked jobs page</td><td class="q">A test profile gets a sensible list</td></tr>
+    </table></div>
+    <p class="sub">Shows: a ranked list of real jobs.</p>
+
+    <h3><span class="tag t-blue">Stage 3</span> Apply in dry-run</h3>
+    <div class="table-wrap" style="margin:10px 0 6px"><table>
+      <tr><td><code>3.1</code></td><td>Field sorter: known, draftable, demographic, risky</td><td class="q">Every risky example is parked</td></tr>
+      <tr><td><code>3.2</code></td><td>Greenhouse form filler, no submit</td><td class="q">Ten real forms filled correctly</td></tr>
+      <tr><td><code>3.3</code></td><td>Worker loop: queue, daily cap, parking</td><td class="q">Each job ends filled or parked</td></tr>
+    </table></div>
+    <p class="sub">Shows: a real form filling itself, without submitting.</p>
+
+    <h3><span class="tag t-blue">Stage 4</span> Submit and dashboard</h3>
+    <div class="table-wrap" style="margin:10px 0 6px"><table>
+      <tr><td><code>4.1</code></td><td>Dashboard with answer logs</td><td class="q">Every result is visible</td></tr>
+      <tr><td><code>4.2</code></td><td>Answer a parked question later</td><td class="q">Filled automatically next time</td></tr>
+      <tr><td><code>4.3</code></td><td>Real submit (off by default), pause, delete my data</td><td class="q">One real application, with the group's OK</td></tr>
+    </table></div>
+    <p class="sub">Shows: the whole product, end to end.</p>
+
+    <h3><span class="tag t-blue">Stage 5</span> More sites and demo</h3>
+    <div class="table-wrap" style="margin:10px 0 6px"><table>
+      <tr><td><code>5.1</code></td><td>Lever form filler</td><td class="q">Ten real forms in dry-run</td></tr>
+      <tr><td><code>5.2</code></td><td>Ashby form filler</td><td class="q">Ten real forms in dry-run</td></tr>
+      <tr><td><code>5.3</code></td><td>Sign-in, if more than one user</td><td class="q">Users see only their own data</td></tr>
+      <tr><td><code>5.4</code></td><td>Sample data and demo rehearsal</td><td class="q">Demo runs without a hitch</td></tr>
+      <tr><td><code>5.5</code></td><td>Try the worker on Cloudflare</td><td class="q">A written yes or no</td></tr>
+    </table></div>
+    <p class="sub">Shows: three job sites and a polished demo.</p>
+  </section>
+
+  <div class="next"><a class="btn" href="index.html">← Back to the start</a></div>
+  <footer>Planning document · December 2026 · Nothing is built yet.</footer>
+</div>
+</body>
+</html>
