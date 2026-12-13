@@ -4,6 +4,7 @@ import Link from "next/link";
 const items: { href: Route; label: string }[] = [
   { href: "/resume", label: "Resume" },
   { href: "/profile", label: "Profile" },
+  { href: "/questions", label: "Questions" },
 ];
 
 export function Nav() {
