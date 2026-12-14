@@ -1,0 +1,57 @@
+[
+  {
+    "id": "aaaa1111-0000-4000-8000-000000000001",
+    "text": "Senior Software Engineer, Payments",
+    "hostedUrl": "https://jobs.example.com/example-lever/aaaa1111",
+    "applyUrl": "https://jobs.example.com/example-lever/aaaa1111/apply",
+    "workplaceType": "remote",
+    "categories": {
+      "location": "Remote",
+      "commitment": "Full-time"
+    },
+    "descriptionPlain": "Own our payments reconciliation service. TypeScript, React, PostgreSQL, AWS.",
+    "lists": [
+      {
+        "text": "What you bring",
+        "content": "<li>7+ years building web products</li><li>Experience leading a small team</li>"
+      }
+    ],
+    "additionalPlain": "We are a remote-first company.",
+    "salaryRange": {
+      "min": 90000,
+      "max": 120000,
+      "currency": "USD",
+      "interval": "per-year-salary"
+    }
+  },
+  {
+    "id": "aaaa1111-0000-4000-8000-000000000002",
+    "text": "Marketing Manager",
+    "hostedUrl": "https://jobs.example.com/example-lever/aaaa2222",
+    "workplaceType": "on-site",
+    "categories": {
+      "location": "London, United Kingdom"
+    },
+    "descriptionPlain": "Lead brand campaigns across paid media and SEO.",
+    "lists": [],
+    "additionalPlain": ""
+  },
+  {
+    "id": "aaaa1111-0000-4000-8000-000000000003",
+    "text": "Junior Data Analyst",
+    "hostedUrl": "https://jobs.example.com/example-lever/aaaa3333",
+    "workplaceType": "hybrid",
+    "categories": {
+      "location": "Leeds, United Kingdom"
+    },
+    "descriptionPlain": "Build dashboards with SQL and Power BI.",
+    "lists": [],
+    "additionalPlain": "",
+    "salaryRange": {
+      "min": 28000,
+      "max": 32000,
+      "currency": "GBP",
+      "interval": "per-year-salary"
+    }
+  }
+]

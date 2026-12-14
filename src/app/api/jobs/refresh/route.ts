@@ -1,0 +1,24 @@
+import { NextResponse } from "next/server";
+
+import { getDb } from "@/lib/db";
+import { getFeedSetup } from "@/lib/jobs/feeds";
+import { ingestAll } from "@/lib/jobs/ingest";
+import { seedCompanies } from "@/lib/jobs/repo";
+
+export const dynamic = "force-dynamic";
+export const maxDuration = 300;
+
+/** Pulls the latest jobs from every active company board. */
+export async function POST(request: Request) {
+  const db = await getDb();
+  const { fetcher, companies } = await getFeedSetup();
+
+  await seedCompanies(db, companies);
+  const summary = await ingestAll(db, fetcher);
+
+  const url = new URL("/jobs", request.url);
+  url.searchParams.set("refreshed", String(summary.jobs));
+  if (summary.failures.length > 0) url.searchParams.set("failed", String(summary.failures.length));
+
+  return NextResponse.redirect(url, 303);
+}
