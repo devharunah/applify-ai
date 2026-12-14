@@ -140,6 +140,13 @@ export const QUESTIONS: Question[] = [
     required: true,
   },
   {
+    key: "consent_privacy_notices",
+    group: "Standard questions",
+    label: 'May the app tick "I have read the privacy notice" boxes on application forms for you?',
+    type: "yesno",
+    hint: "Most forms require this box. Unless you choose Yes, those jobs are set aside for you instead.",
+  },
+  {
     key: "background_check_ok",
     group: "Standard questions",
     label: "Do you agree to a background check if asked?",

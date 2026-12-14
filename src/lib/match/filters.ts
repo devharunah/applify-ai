@@ -86,7 +86,7 @@ export function titleMatches(jobTitle: string, targetRoles: string[]): boolean {
 }
 
 /** Country names (and common short forms) the location filter can recognise in a job's location. */
-const COUNTRIES: Record<string, string[]> = {
+export const COUNTRY_NAMES: Record<string, string[]> = {
   "united states": ["united states", "usa", "u.s.", "us"],
   "united kingdom": ["united kingdom", "uk", "u.k.", "england", "scotland", "wales"],
   canada: ["canada"],
@@ -119,10 +119,10 @@ const COUNTRIES: Record<string, string[]> = {
   ethiopia: ["ethiopia"],
 };
 
-function countriesIn(location: string): Set<string> {
+export function countriesIn(location: string): Set<string> {
   const text = ` ${norm(location)} `;
   const found = new Set<string>();
-  for (const [country, names] of Object.entries(COUNTRIES)) {
+  for (const [country, names] of Object.entries(COUNTRY_NAMES)) {
     if (names.some((name) => text.includes(` ${norm(name)} `))) found.add(country);
   }
   return found;
