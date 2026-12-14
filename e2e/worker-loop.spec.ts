@@ -77,6 +77,26 @@ test("queued jobs are filled in dry-run, one by one, until the queue is empty", 
   expect(submitted).toBe(false);
   await context.close();
 
+  // The dashboard shows the dry run, every answer, and the screenshot.
+  await page.goto("/applications");
+  await expect(page.locator('[data-status="dry_run"]')).toHaveText("1");
+  await expect(page.getByTestId("applications").locator("li")).toHaveCount(1);
+  await page.getByRole("link", { name: "Senior Backend Engineer" }).click();
+  await expect(page.getByText("Submit was not pressed, so nothing was sent.")).toBeVisible();
+  const log = page.getByTestId("answer-log");
+  await expect(log).toContainText("Will you now or in the future require sponsorship for a visa?");
+  await expect(log).toContainText("One month");
+  await expect(log).toContainText("(your resume file)");
+  await expect(log).toContainText("Not guessed");
+  const shot = page.getByAltText("Screenshot of the filled application form");
+  await expect(shot).toBeVisible();
+  expect(await shot.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(100);
+
+  await page.goto("/applications?status=parked");
+  await expect(page.getByText("No applications with this status.")).toBeVisible();
+  expect((await page.request.get("/api/applications/not-an-id/screenshot")).status()).toBe(404);
+
+  await page.goto("/jobs");
   // Queueing again finds nothing new: the job already has an application.
   await page.getByRole("button", { name: "Queue matches" }).click();
   await expect(page.getByText(/Queued 0 job\(s\)/)).toBeVisible();
