@@ -1,8 +1,11 @@
-import type { NextJob } from "@/lib/apply/queue";
+import type { NextJob, PagePlan } from "@/lib/apply/queue";
+import type { FormField } from "@/lib/apply/types";
 
 export interface WorkerApi {
   next(): Promise<NextJob>;
   resume(): Promise<Uint8Array>;
+  /** For sites with no published question list: send what was read off the page, get the plan. */
+  plan(applicationId: string, fields: FormField[]): Promise<Exclude<PagePlan, { kind: "refused" }>>;
   report(result: {
     applicationId: string;
     outcome: "filled" | "submitted" | "parked" | "failed";
@@ -28,6 +31,15 @@ export function createWorkerApi(baseUrl: string, token: string): WorkerApi {
     },
     async resume() {
       return new Uint8Array(await (await call("/api/worker/resume")).arrayBuffer());
+    },
+    async plan(applicationId, fields) {
+      const response = await fetch(new URL("/api/worker/plan", baseUrl), {
+        method: "POST",
+        headers: { ...headers, "content-type": "application/json" },
+        body: JSON.stringify({ applicationId, fields }),
+      });
+      if (!response.ok) throw new Error(`/api/worker/plan answered ${response.status}`);
+      return (await response.json()) as Exclude<PagePlan, { kind: "refused" }>;
     },
     async report(result) {
       const form = new FormData();

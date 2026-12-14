@@ -16,7 +16,7 @@ import { saveQuestionnaire } from "@/lib/questions/repo";
 import { parseResumeOffline } from "@/lib/resume/offline";
 import type { FileStore, StoredFile } from "@/lib/storage/types";
 
-import { enqueueQualifying, prepareNext, recordResult, statusCounts } from "../queue";
+import { enqueueQualifying, planFromPage, prepareNext, recordResult, statusCounts } from "../queue";
 
 const profile = parseResumeOffline(
   readFileSync("fixtures/sample-resume.txt", "utf8"),
@@ -38,6 +38,8 @@ const baseAnswers = {
   notice_period: "One month",
   over_18: "yes",
   consent_privacy_notices: "yes",
+  // Greenhouse only, unless a test says otherwise: Lever forms are planned a different way.
+  excluded_companies: "Example Lever Co",
   daily_limit: "15",
   min_match_score: "0",
 };
@@ -80,12 +82,14 @@ describe("enqueueQualifying", () => {
     const db = await setUp({
       min_match_score: "75",
       target_roles: "Software Engineer, Backend Engineer",
+      excluded_companies: "",
     });
 
-    // Passing Greenhouse jobs: only the remote backend role. Lever and Ashby are not supported yet.
-    expect(await enqueueQualifying(db)).toEqual({ queued: 1 });
+    // Passing jobs on supported sites: the remote backend role (Greenhouse) and the remote
+    // payments role (Lever). Ashby is not supported yet.
+    expect(await enqueueQualifying(db)).toEqual({ queued: 2 });
     expect(await enqueueQualifying(db)).toEqual({ queued: 0 });
-    expect(await statusCounts(db)).toEqual({ queued: 1 });
+    expect(await statusCounts(db)).toEqual({ queued: 2 });
   });
 
   it("refuses before the resume and the questions are in", async () => {
@@ -113,13 +117,13 @@ describe("prepareNext", () => {
       "https://job-boards.greenhouse.io/embed/job_app?for=example-gh&token=1001",
     );
     expect(next.resumeFilename).toBe("Jordan Avery.pdf");
-    expect(next.fields.find((field) => field.id === "question_102")?.value).toBe("No");
+    expect(next.fields?.find((field) => field.id === "question_102")?.value).toBe("No");
 
     const log = await db
       .select()
       .from(applicationAnswers)
       .where(eq(applicationAnswers.applicationId, next.applicationId));
-    expect(log).toHaveLength(next.fields.length);
+    expect(log).toHaveLength(next.fields?.length ?? -1);
     expect(log.find((row) => row.question === "Resume/CV")?.answer).toBe("(your resume file)");
     expect(log.find((row) => row.question === "What is your current salary?")).toMatchObject({
       classification: "risky",
@@ -273,5 +277,85 @@ describe("recordResult", () => {
     ).toBe(false);
     expect(await db.$count(jobs)).toBeGreaterThan(0);
     expect((await statusCounts(db))["dry_run"]).toBeUndefined();
+  });
+});
+
+describe("sites with no published question list", () => {
+  const leverFields = [
+    { id: "name", label: "Full name", type: "text" as const, required: true },
+    { id: "resume", label: "Resume/CV", type: "file" as const, required: true },
+    {
+      id: "cards[x][field0]",
+      label: "Will you now or in the future require sponsorship?",
+      type: "select" as const,
+      required: true,
+      options: ["Yes", "No"],
+    },
+  ];
+
+  async function claimLever() {
+    const db = await setUp({ target_roles: "Payments", excluded_companies: "" });
+    expect(await enqueueQualifying(db)).toEqual({ queued: 1 });
+    const next = await prepareNext(db, null, fetcher, now);
+    if (next.kind !== "job") throw new Error("expected a job");
+    return { db, next };
+  }
+
+  it("hands the worker the form address with no plan yet", async () => {
+    const { next } = await claimLever();
+
+    expect(next).toMatchObject({
+      platform: "lever",
+      formUrl: "https://jobs.lever.co/example-lever/aaaa1111/apply",
+      fields: null,
+    });
+  });
+
+  it("plans the questions the worker read, and logs them", async () => {
+    const { db, next } = await claimLever();
+
+    const plan = await planFromPage(db, null, next.applicationId, leverFields, now);
+
+    if (plan.kind !== "plan") throw new Error("expected a plan");
+    expect(plan.fields.map((field) => field.value)).toEqual(["Jordan Avery", "resume", "No"]);
+    expect(await db.$count(applicationAnswers)).toBe(3);
+  });
+
+  it("parks when a question read off the page needs the user", async () => {
+    const { db, next } = await claimLever();
+    const risky = {
+      id: "cards[x][field1]",
+      label: "Are you a Singapore citizen?",
+      type: "select" as const,
+      required: true,
+      options: ["Yes", "No"],
+    };
+
+    expect(await planFromPage(db, null, next.applicationId, [...leverFields, risky], now)).toEqual({
+      kind: "parked",
+    });
+    const [row] = await db
+      .select()
+      .from(applications)
+      .where(eq(applications.id, next.applicationId));
+    expect(row).toMatchObject({
+      status: "parked",
+      parkReason: "risky_question",
+      parkQuestion: "Are you a Singapore citizen?",
+    });
+  });
+
+  it("refuses a plan for an application the worker does not hold", async () => {
+    const { db, next } = await claimLever();
+    await recordResult(
+      db,
+      memoryStore(),
+      { applicationId: next.applicationId, outcome: "failed" },
+      now,
+    );
+
+    expect(await planFromPage(db, null, next.applicationId, leverFields, now)).toEqual({
+      kind: "refused",
+    });
   });
 });

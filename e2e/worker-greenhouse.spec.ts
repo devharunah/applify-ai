@@ -152,6 +152,7 @@ async function fakeApi(submit: boolean) {
       submit,
     }),
     resume: async () => new Uint8Array(readFileSync("fixtures/sample-resume.pdf")),
+    plan: async () => ({ kind: "parked" }),
     report: async (result) => void reports.push(result),
   };
   return { api, reports };

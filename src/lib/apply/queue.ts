@@ -21,8 +21,9 @@ import { planApplication } from "./plan";
 import type { FillPlan, FormField, ParkReason, PlannedField } from "./types";
 
 /** Job sites whose forms the worker can fill today. Others are found and scored but not queued. */
-export const SUPPORTED_PLATFORMS: Platform[] = ["greenhouse"];
+export const SUPPORTED_PLATFORMS: Platform[] = ["greenhouse", "lever"];
 
+/** A site that publishes its form questions, so the form can be planned before a browser opens. */
 interface FormSource {
   questionsUrl: (boardToken: string, jobId: string) => string;
   formUrl: (boardToken: string, jobId: string) => string;
@@ -36,6 +37,25 @@ const FORM_SOURCES: Partial<Record<Platform, FormSource>> = {
     parse: parseGreenhouseQuestions,
   },
 };
+
+/**
+ * Sites that publish no question list. The worker reads the questions off the page and sends
+ * them back to be planned. The form address comes from the job feed, so its host is checked.
+ */
+const PAGE_READ_HOSTS: Partial<Record<Platform, string[]>> = {
+  lever: ["jobs.lever.co", "jobs.eu.lever.co"],
+};
+
+function trustedFormUrl(platform: Platform, applyUrl: string): string | null {
+  try {
+    const url = new URL(applyUrl);
+    return url.protocol === "https:" && (PAGE_READ_HOSTS[platform] ?? []).includes(url.hostname)
+      ? url.toString()
+      : null;
+  } catch {
+    return null;
+  }
+}
 
 export type QueueBlock = "no_profile" | "questionnaire_incomplete";
 
@@ -110,6 +130,7 @@ async function claimNext(db: Db, now: Date) {
       title: jobs.title,
       location: jobs.location,
       description: jobs.description,
+      applyUrl: jobs.applyUrl,
       companyName: companies.name,
       boardToken: companies.boardToken,
     })
@@ -177,7 +198,8 @@ export type NextJob =
       formUrl: string;
       title: string;
       companyName: string;
-      fields: PlannedField[];
+      /** `null` when the worker must read the questions off the page and ask for a plan. */
+      fields: PlannedField[] | null;
       resumeFilename: string;
       /** True only when the server was started with ALLOW_REAL_SUBMIT=true. */
       submit: boolean;
@@ -206,6 +228,21 @@ export async function prepareNext(
 
     const next = await claimNext(db, now);
     if (!next) return { kind: "idle", reason: "empty" };
+
+    const pageUrl = trustedFormUrl(next.platform, next.applyUrl);
+    if (pageUrl) {
+      return {
+        kind: "job",
+        applicationId: next.id,
+        platform: next.platform,
+        formUrl: pageUrl,
+        title: next.title,
+        companyName: next.companyName,
+        fields: null,
+        resumeFilename: stored.resumeFilename ?? "resume.pdf",
+        submit: realSubmitEnabled(),
+      };
+    }
 
     const source = FORM_SOURCES[next.platform];
     if (!source) {
@@ -261,6 +298,52 @@ export async function prepareNext(
       submit: realSubmitEnabled(),
     };
   }
+}
+
+export type PagePlan =
+  | { kind: "plan"; fields: PlannedField[] }
+  | { kind: "parked" }
+  | { kind: "refused" };
+
+/**
+ * Plans a form whose questions the worker read off the page. A form that needs the user is
+ * parked here and the worker moves on.
+ */
+export async function planFromPage(
+  db: Db,
+  ai: AiClient | null,
+  applicationId: string,
+  fields: FormField[],
+  now = new Date(),
+): Promise<PagePlan> {
+  const [held] = await db
+    .select({
+      id: applications.id,
+      jobId: jobs.id,
+      title: jobs.title,
+      location: jobs.location,
+      description: jobs.description,
+      companyName: companies.name,
+    })
+    .from(applications)
+    .innerJoin(jobs, eq(jobs.id, applications.jobId))
+    .innerJoin(companies, eq(companies.id, jobs.companyId))
+    .where(and(eq(applications.id, applicationId), eq(applications.status, "filling")));
+  const stored = await getProfile(db);
+  if (!held || !stored) return { kind: "refused" };
+
+  const plan = await planApplication(
+    fields,
+    { profile: stored.data, answers: await getAnswers(db), job: { ...held, id: held.jobId } },
+    ai,
+  );
+  await saveAnswerLog(db, held.id, plan);
+
+  if (plan.status === "parked") {
+    await finish(db, held.id, "parked", now, plan.parkReason, plan.parkQuestion);
+    return { kind: "parked" };
+  }
+  return { kind: "plan", fields: plan.fields };
 }
 
 export interface WorkerResult {

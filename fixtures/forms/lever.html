@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Practice application form, Lever style (made up)</title>
+<style>
+body{font:15px system-ui;margin:2rem auto;max-width:640px}ul{list-style:none;padding:0}.application-question{margin:0 0 1rem}.application-label{font-weight:600;margin-bottom:.25rem}
+input[type=text],input[type=email],textarea,select{width:100%;padding:.5rem;box-sizing:border-box}.dropdown-results{border:1px solid #999}.dropdown-results div{padding:.25rem .5rem;cursor:pointer}
+</style>
+</head>
+<body>
+<!-- A made-up form that copies the structure of a Lever application page: fields found by
+     their name, questions in .application-question blocks, radio and tick-box groups, and a
+     location box that offers suggestions. No real company or person. -->
+<h2>Senior Software Engineer, Payments</h2>
+<form id="application-form">
+<ul>
+<li class="application-question resume"><div class="application-label">Resume/CV <span class="required">✱</span></div><div class="application-field"><input type="file" name="resume" accept=".pdf,.doc,.docx"></div></li>
+<li class="application-question "><div class="application-label">Full name <span class="required">✱</span></div><div class="application-field"><input type="text" name="name" required></div></li>
+<li class="application-question "><div class="application-label">Email <span class="required">✱</span></div><div class="application-field"><input type="email" name="email" required></div></li>
+<li class="application-question "><div class="application-label">Phone</div><div class="application-field"><input type="text" name="phone"></div></li>
+<li class="application-question "><div class="application-label">Current location <span class="required">✱</span></div><div class="application-field"><div class="dropdown-container"><input type="text" name="location" id="location-input" autocomplete="off"><input type="hidden" name="selectedLocation"><div class="dropdown-results" hidden></div></div></div></li>
+<li class="application-question "><div class="application-label">Current company</div><div class="application-field"><input type="text" name="org"></div></li>
+<li class="application-question "><div class="application-label">LinkedIn URL</div><div class="application-field"><input type="text" name="urls[LinkedIn]"></div></li>
+<li class="application-question "><div class="application-label">GitHub URL</div><div class="application-field"><input type="text" name="urls[GitHub]"></div></li>
+<li class="application-question custom-question"><div class="application-label">Language Skill(s) (Check all that apply) <span class="required">✱</span></div><div class="application-field"><ul data-qa="checkboxes"><li><label><input type="checkbox" name="cards[11111111-1111-4111-8111-111111111111][field0]" value="English (ENG)"><span class="application-answer-alternative">English (ENG)</span></label></li><li><label><input type="checkbox" name="cards[11111111-1111-4111-8111-111111111111][field0]" value="Spanish (SPA)"><span class="application-answer-alternative">Spanish (SPA)</span></label></li><li><label><input type="checkbox" name="cards[11111111-1111-4111-8111-111111111111][field0]" value="Swahili (SWA)"><span class="application-answer-alternative">Swahili (SWA)</span></label></li><li><label><input type="checkbox" name="cards[11111111-1111-4111-8111-111111111111][field0]" value="French (FRA)"><span class="application-answer-alternative">French (FRA)</span></label></li></ul></div></li>
+<li class="application-question custom-question"><div class="application-label">Are you legally authorized to work in the country for which you are applying? <span class="required">✱</span></div><div class="application-field"><ul data-qa="multiple-choice"><li><label><input type="radio" name="cards[11111111-1111-4111-8111-111111111111][field1]" value="Yes"><span class="application-answer-alternative">Yes</span></label></li><li><label><input type="radio" name="cards[11111111-1111-4111-8111-111111111111][field1]" value="No"><span class="application-answer-alternative">No</span></label></li></ul></div></li>
+<li class="application-question custom-question"><div class="application-label">Will you now or in the future require sponsorship for employment visa status? <span class="required">✱</span></div><div class="application-field"><ul data-qa="multiple-choice"><li><label><input type="radio" name="cards[11111111-1111-4111-8111-111111111111][field2]" value="Yes"><span class="application-answer-alternative">Yes</span></label></li><li><label><input type="radio" name="cards[11111111-1111-4111-8111-111111111111][field2]" value="No"><span class="application-answer-alternative">No</span></label></li></ul></div></li>
+<li class="application-question custom-question"><div class="application-label">Please tell us how you heard about this opportunity. <span class="required">✱</span></div><div class="application-field"><select name="cards[11111111-1111-4111-8111-111111111111][field3]"><option value="">Select...</option><option value="LinkedIn">LinkedIn</option><option value="Company website">Company website</option><option value="Referral">Referral</option></select></div></li>
+<li class="application-question custom-question"><div class="application-label">What has been your proudest accomplishment? Why?</div><div class="application-field"><textarea name="cards[11111111-1111-4111-8111-111111111111][field4]"></textarea></div></li>
+<li class="application-question "><div class="application-label">Gender</div><div class="application-field"><select name="eeo[gender]"><option value="">Select...</option><option value="Male">Male</option><option value="Female">Female</option><option value="Decline to self-identify">Decline to self-identify</option></select></div></li>
+<li class="application-question"><div class="application-field"><textarea name="comments" placeholder="Add a cover letter or anything else you want to share."></textarea></div></li>
+</ul>
+<button type="button" id="btn-submit">Submit application</button>
+</form>
+<script>
+window.__submitCount = 0;
+document.getElementById("btn-submit").addEventListener("click", () => {
+  window.__submitCount += 1;
+  if (!window.__silent) document.body.insertAdjacentHTML("beforeend", "<h3>Application submitted!</h3>");
+});
+const input = document.getElementById("location-input"), results = document.querySelector(".dropdown-results");
+const places = ["Nairobi, Kenya", "Nairobi West, Kenya", "Kampala, Uganda", "London, United Kingdom"];
+input.addEventListener("input", () => {
+  const found = places.filter((place) => place.toLowerCase().startsWith(input.value.toLowerCase()) && input.value.length > 2);
+  results.innerHTML = found.map((place) => `<div class="dropdown-location">${place}</div>`).join("");
+  results.hidden = found.length === 0;
+});
+results.addEventListener("mousedown", (event) => {
+  const item = event.target.closest(".dropdown-location"); if (!item) return;
+  event.preventDefault(); input.value = item.textContent; document.querySelector("[name=selectedLocation]").value = item.textContent; results.hidden = true;
+});
+</script>
+</body>
+</html>

@@ -84,6 +84,20 @@ describe("known fields", () => {
     ).toMatchObject({ value: "No" });
   });
 
+  it("answers sponsorship even when the wording mentions visa status", async () => {
+    const label = "Will you now or in the future require sponsorship for employment visa status?";
+
+    expect(await one(field(label, yesNo))).toMatchObject({
+      value: "No",
+      classification: "known",
+      status: "ready",
+    });
+    // Picking "No" needs the form to offer it: a list of visa types alone parks instead.
+    expect(
+      await one(field(label, { type: "select", options: ["Yes, H-1B", "Yes, other"] })),
+    ).toMatchObject({ status: "parked" });
+  });
+
   it("answers the right to work from the job's country", async () => {
     const question = field(
       "Are you legally authorized to work in the country in which this job is located?",

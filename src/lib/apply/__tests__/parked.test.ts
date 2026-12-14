@@ -62,6 +62,7 @@ async function parkedDb() {
     notice_period: "One month",
     over_18: "yes",
     consent_privacy_notices: "yes",
+    excluded_companies: "Example Lever Co",
     daily_limit: "15",
     min_match_score: "0",
   });
@@ -104,7 +105,7 @@ describe("answering a parked question", () => {
 
     const next = await prepareNext(db, null, fetcher, now);
     if (next.kind !== "job") throw new Error("expected a job after answering");
-    expect(next.fields.find((field) => field.id === "question_900")).toMatchObject({
+    expect(next.fields?.find((field) => field.id === "question_900")).toMatchObject({
       value: "No",
       source: "answers",
     });
