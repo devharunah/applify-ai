@@ -255,7 +255,7 @@ const place: Rule = (field, label, context) => {
   }
 
   if (
-    /^(current )?(location|city)|where are you (currently )?(located|based)|city (and|&) (state|country)|current location/.test(
+    /^(current )?(location|city)|where are you (currently )?(located|based)|city (and|&) (state|country)|current location|where (do|will|would) you (plan|intend|expect) (on |to )?work(ing)? from/.test(
       label,
     ) &&
     !hasOptions(field)

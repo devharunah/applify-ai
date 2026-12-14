@@ -21,7 +21,7 @@ import { planApplication } from "./plan";
 import type { FillPlan, FormField, ParkReason, PlannedField } from "./types";
 
 /** Job sites whose forms the worker can fill today. Others are found and scored but not queued. */
-export const SUPPORTED_PLATFORMS: Platform[] = ["greenhouse", "lever"];
+export const SUPPORTED_PLATFORMS: Platform[] = ["greenhouse", "lever", "ashby"];
 
 /** A site that publishes its form questions, so the form can be planned before a browser opens. */
 interface FormSource {
@@ -44,6 +44,7 @@ const FORM_SOURCES: Partial<Record<Platform, FormSource>> = {
  */
 const PAGE_READ_HOSTS: Partial<Record<Platform, string[]>> = {
   lever: ["jobs.lever.co", "jobs.eu.lever.co"],
+  ashby: ["jobs.ashbyhq.com"],
 };
 
 function trustedFormUrl(platform: Platform, applyUrl: string): string | null {

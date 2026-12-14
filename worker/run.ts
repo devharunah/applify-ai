@@ -6,6 +6,7 @@ import type { BrowserContext, Page } from "playwright";
 
 import type { FormField, PlannedField } from "@/lib/apply/types";
 
+import { fillAshbyForm, readAshbyFields, submitAshbyForm } from "./adapters/ashby";
 import { fillGreenhouseForm, submitGreenhouseForm } from "./adapters/greenhouse";
 import { fillLeverForm, readLeverFields, submitLeverForm } from "./adapters/lever";
 import type { WorkerApi } from "./api";
@@ -25,6 +26,7 @@ interface Adapter {
 const ADAPTERS: Record<string, Adapter> = {
   greenhouse: { fill: fillGreenhouseForm, submit: submitGreenhouseForm },
   lever: { read: readLeverFields, fill: fillLeverForm, submit: submitLeverForm },
+  ashby: { read: readAshbyFields, fill: fillAshbyForm, submit: submitAshbyForm },
 };
 
 export interface RunOptions {

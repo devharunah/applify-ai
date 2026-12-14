@@ -74,7 +74,7 @@ describe("Ashby feed", () => {
     expect(jobs[1]?.description).toBe(
       "React, Next.js and TypeScript on the front, Node.js behind.",
     );
-    expect(jobs[1]?.applyUrl).toBe("https://jobs.example.org/example-ashby/bbbb0002/application");
+    expect(jobs[1]?.applyUrl).toBe("https://jobs.ashbyhq.com/example-ashby/bbbb0002/application");
   });
 });
 

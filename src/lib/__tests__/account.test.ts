@@ -66,7 +66,7 @@ async function setUp() {
     notice_period: "One month",
     over_18: "yes",
     consent_privacy_notices: "yes",
-    excluded_companies: "Example Lever Co",
+    excluded_companies: "Example Lever Co, Example Ashby Co",
     daily_limit: "15",
     min_match_score: "0",
   });

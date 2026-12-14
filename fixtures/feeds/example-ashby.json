@@ -7,8 +7,8 @@
       "isRemote": true,
       "isListed": true,
       "descriptionPlain": "Node.js and PostgreSQL services for a small product team.",
-      "jobUrl": "https://jobs.example.org/example-ashby/bbbb0001",
-      "applyUrl": "https://jobs.example.org/example-ashby/bbbb0001/application",
+      "jobUrl": "https://jobs.ashbyhq.com/example-ashby/bbbb0001",
+      "applyUrl": "https://jobs.ashbyhq.com/example-ashby/bbbb0001/application",
       "compensation": {
         "summaryComponents": [
           {
@@ -28,7 +28,7 @@
       "isRemote": false,
       "isListed": true,
       "descriptionHtml": "<p>React, Next.js and TypeScript on the front, Node.js behind.</p>",
-      "jobUrl": "https://jobs.example.org/example-ashby/bbbb0002",
+      "jobUrl": "https://jobs.ashbyhq.com/example-ashby/bbbb0002",
       "compensation": {
         "summaryComponents": [
           {
@@ -55,7 +55,7 @@
       "isRemote": true,
       "isListed": false,
       "descriptionPlain": "Should never be stored.",
-      "jobUrl": "https://jobs.example.org/example-ashby/bbbb0003"
+      "jobUrl": "https://jobs.ashbyhq.com/example-ashby/bbbb0003"
     }
   ]
 }
