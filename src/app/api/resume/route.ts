@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { getAi } from "@/lib/ai";
 import { getDb } from "@/lib/db";
+import { clearScores } from "@/lib/match/run-scoring";
 import { getProfile, saveResume } from "@/lib/profile/repo";
 import { extractResumeText } from "@/lib/resume/extract";
 import { type ParsedResume, parseResume } from "@/lib/resume/parse";
@@ -51,6 +52,8 @@ export async function POST(request: Request) {
     data: parsed.profile,
     parseMethod: parsed.method,
   });
+
+  await clearScores(db);
 
   if (previous?.resumeKey) await store.delete(previous.resumeKey);
 
