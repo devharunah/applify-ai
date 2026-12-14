@@ -1,4 +1,4 @@
-# Auto AI job application
+# Applify AI
 
 Upload a resume, answer one short questionnaire, and the app finds well-matched jobs and submits the applications for you — without stopping to ask anything along the way.
 

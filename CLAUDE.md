@@ -4,7 +4,7 @@
 
 ## Project context
 
-**Auto AI job application** reads a job seeker's resume, asks one short questionnaire, then finds
+**Applify AI** reads a job seeker's resume, asks one short questionnaire, then finds
 well-matched jobs on company career pages and submits the applications without interrupting them.
 
 Read `docs/02-product-requirements.md` for what it must do, `docs/03-technical-design.md` for how,
