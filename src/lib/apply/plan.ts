@@ -24,7 +24,8 @@ Rules, in order of importance:
 2. If a question asks for a fact the profile does not hold (a date, a number, a licence, a yes/no about the candidate's circumstances), set canAnswer to false and answer to "". Do not guess.
 3. Questions about motivation ("why this company", "why this role") can be answered: tie real experience from the profile to what the job description says.
 4. Write in the first person, plain and specific. No flattery, no buzzwords. Two to five sentences unless the question asks for less.
-5. Return one entry for every question id you were given.`;
+5. A test, puzzle, coding task or challenge the employer has set is for the candidate to do themselves: set canAnswer to false.
+6. Return one entry for every question id you were given.`;
 
 /** An answer the user gave earlier to this exact question, for questions no rule could settle. */
 function fromLaterAnswers(field: FormField, context: PlanContext): Decision | null {

@@ -39,7 +39,7 @@ const baseAnswers = {
   over_18: "yes",
   consent_privacy_notices: "yes",
   // Greenhouse only, unless a test says otherwise: Lever forms are planned a different way.
-  excluded_companies: "Example Lever Co",
+  excluded_companies: "Example Lever Co, Example Ashby Co",
   daily_limit: "15",
   min_match_score: "0",
 };
@@ -85,11 +85,11 @@ describe("enqueueQualifying", () => {
       excluded_companies: "",
     });
 
-    // Passing jobs on supported sites: the remote backend role (Greenhouse) and the remote
-    // payments role (Lever). Ashby is not supported yet.
-    expect(await enqueueQualifying(db)).toEqual({ queued: 2 });
+    // At 75 or more: the remote backend role (Greenhouse), the remote payments role (Lever)
+    // and the Nairobi full-stack role (Ashby). Ashby's other backend role scores below 75.
+    expect(await enqueueQualifying(db)).toEqual({ queued: 3 });
     expect(await enqueueQualifying(db)).toEqual({ queued: 0 });
-    expect(await statusCounts(db)).toEqual({ queued: 2 });
+    expect(await statusCounts(db)).toEqual({ queued: 3 });
   });
 
   it("refuses before the resume and the questions are in", async () => {
@@ -294,7 +294,7 @@ describe("sites with no published question list", () => {
   ];
 
   async function claimLever() {
-    const db = await setUp({ target_roles: "Payments", excluded_companies: "" });
+    const db = await setUp({ target_roles: "Payments", excluded_companies: "Example Ashby Co" });
     expect(await enqueueQualifying(db)).toEqual({ queued: 1 });
     const next = await prepareNext(db, null, fetcher, now);
     if (next.kind !== "job") throw new Error("expected a job");
@@ -309,6 +309,19 @@ describe("sites with no published question list", () => {
       formUrl: "https://jobs.lever.co/example-lever/aaaa1111/apply",
       fields: null,
     });
+  });
+
+  it("only sends the worker to the job site's own address", async () => {
+    const db = await setUp({ target_roles: "Payments", excluded_companies: "Example Ashby Co" });
+    // A feed entry pointing somewhere else must never be opened by the worker.
+    await db
+      .update(jobs)
+      .set({ applyUrl: "https://evil.example.net/apply" })
+      .where(eq(jobs.platform, "lever"));
+    await enqueueQualifying(db);
+
+    expect(await prepareNext(db, null, fetcher, now)).toEqual({ kind: "idle", reason: "empty" });
+    expect(await statusCounts(db)).toEqual({ parked: 1 });
   });
 
   it("plans the questions the worker read, and logs them", async () => {

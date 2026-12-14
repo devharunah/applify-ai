@@ -8,12 +8,14 @@ import type { FormField } from "@/lib/apply/types";
 import { fetchCompanyJobs, networkFetcher } from "@/lib/jobs/sources";
 import type { Platform } from "@/lib/jobs/types";
 
+import { readAshbyFields } from "../worker/adapters/ashby";
 import { readLeverFields } from "../worker/adapters/lever";
 
 const READERS: Partial<
   Record<Platform, (page: import("playwright").Page) => Promise<FormField[]>>
 > = {
   lever: readLeverFields,
+  ashby: readAshbyFields,
 };
 
 async function main() {

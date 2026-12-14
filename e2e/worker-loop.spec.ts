@@ -58,8 +58,8 @@ test("queued jobs are filled in dry-run, one by one, until the queue is empty", 
   await page.locator('[name="target_roles"]').fill("Software Engineer, Backend Engineer");
   await page.locator('[name="min_salary"]').fill("");
   await page.locator('[name="notice_period"]').fill("One month");
-  // Keep this run to the one Greenhouse job; the Lever path has its own tests.
-  await page.locator('[name="excluded_companies"]').fill("Example Lever Co");
+  // Keep this run to the one Greenhouse job; the Lever and Ashby paths have their own tests.
+  await page.locator('[name="excluded_companies"]').fill("Example Lever Co\nExample Ashby Co");
   await page.locator('[name="over_18"][value="yes"]').check();
   await page.locator('[name="consent_privacy_notices"][value="yes"]').check();
   await page.getByRole("button", { name: "Save answers" }).click();
