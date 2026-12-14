@@ -101,7 +101,7 @@ A simple local web page with four views: profile and questionnaire, submitted ap
 | Starting point | `devharunah/claude-nextjs-supabase-template` | Next.js 16, tests, CI and the Claude Code harness already set up. Its Supabase client files, packages and env vars are removed |
 | Web app | Next.js 16 (App Router, React 19, strict TypeScript), Tailwind CSS v4 | Upload, questionnaire and dashboard |
 | Database | Neon (Postgres) through Drizzle and the Neon serverless driver, which works from Cloudflare Workers | Tables in section 3. The Neon CLI (`neon`, version 9.15.0) is installed and signed in on the development machine. Database branches give each feature or test run its own copy |
-| Sign-in | **To decide.** Suggested: Better Auth, storing users in the same Neon database | Neon is a database only; it does not replace Supabase Auth. A single-user demo can skip sign-in at first |
+| Sign-in | Better Auth, email and password, users in the same Neon database. Password-reset email through Resend | Neon is a database only, so auth lives in the app. Email verification is off until a sending domain is verified |
 | File storage | Cloudflare R2, private bucket | Resumes and screenshots. Comes with the hosting. Both the web app and the worker need access |
 | Hosting | Cloudflare Workers, using the OpenNext adapter (`@opennextjs/cloudflare`) and `wrangler` | Deploys the Next.js web app. The template's `deploy.yml` workflow is where the deploy step goes. Cron Triggers can start the daily job refresh |
 | Worker hosting | A laptop for phases 3 and 4; Cloudflare Browser Rendering (Playwright) with Queues afterwards — **to verify** | Not yet tested: time limits, resume file upload, and whether career pages show more CAPTCHAs to a data-centre browser |

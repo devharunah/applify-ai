@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { signInFirst, userFromRequest } from "@/lib/auth/current-user";
 import { getDb } from "@/lib/db";
 import { clearScores } from "@/lib/match/run-scoring";
 import { profileFromForm } from "@/lib/profile/form";
@@ -9,6 +10,7 @@ export const dynamic = "force-dynamic";
 
 /** Saves the reviewed profile and marks it as confirmed by its owner. */
 export async function POST(request: Request) {
+  if (!(await userFromRequest(request))) return signInFirst();
   const db = await getDb();
 
   if (!(await getProfile(db))) {

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { getAi } from "@/lib/ai";
+import { signInFirst, userFromRequest } from "@/lib/auth/current-user";
 import { getDb } from "@/lib/db";
 import { runScoring } from "@/lib/match/run-scoring";
 
@@ -12,6 +13,7 @@ const AI_BATCH = 40;
 const OFFLINE_BATCH = 5000;
 
 export async function POST(request: Request) {
+  if (!(await userFromRequest(request))) return signInFirst();
   const ai = await getAi();
   const summary = await runScoring(await getDb(), ai, ai ? AI_BATCH : OFFLINE_BATCH);
 

@@ -12,6 +12,12 @@ const PORT = "3210";
 const APP_URL = `http://localhost:${PORT}`;
 // A made-up value that only guards this throwaway demo server on this computer.
 const TOKEN = "demo-local-worker-token";
+// The made-up demo person. These values only open the throwaway demo database on this computer.
+const DEMO_USER = {
+  name: "Jordan Avery",
+  email: "jordan.avery@example.com",
+  password: "demo-only-password-1234",
+};
 
 const appEnv = {
   ...process.env,
@@ -23,6 +29,9 @@ const appEnv = {
   LOCAL_DB_DIR: "local-data/demo-db",
   LOCAL_FILES_DIR: "local-data/demo-files",
   WORKER_TOKEN: TOKEN,
+  BETTER_AUTH_SECRET: "demo-only-secret-for-the-throwaway-demo-server-0123456789",
+  RESEND_API_KEY: "",
+  SIGNUP_ALLOWED_EMAILS: "",
 };
 
 function run(command, env) {
@@ -30,14 +39,46 @@ function run(command, env) {
   child.on("exit", (code) => process.exit(code ?? 0));
 }
 
+let cookie = "";
+
+/** Signs the demo person up (or in, on a second run) and keeps the session cookie. */
+async function signIn() {
+  const send = (path, data) =>
+    fetch(`${APP_URL}/api/auth/${path}`, {
+      method: "POST",
+      headers: { "content-type": "application/json", origin: APP_URL },
+      body: JSON.stringify(data),
+    });
+  let response = await send("sign-up/email", DEMO_USER);
+  if (!response.ok) {
+    response = await send("sign-in/email", {
+      email: DEMO_USER.email,
+      password: DEMO_USER.password,
+    });
+  }
+  if (!response.ok) throw new Error(`Could not sign the demo person in (${response.status})`);
+  cookie = response.headers
+    .getSetCookie()
+    .map((line) => line.split(";")[0])
+    .join("; ");
+}
+
 async function post(path, body) {
-  const response = await fetch(`${APP_URL}${path}`, { method: "POST", body, redirect: "manual" });
+  const response = await fetch(`${APP_URL}${path}`, {
+    method: "POST",
+    body,
+    redirect: "manual",
+    headers: { cookie },
+  });
   const to = response.headers.get("location") ?? "";
   if (response.status !== 303) throw new Error(`${path} answered ${response.status}`);
   return new URL(to, APP_URL);
 }
 
 async function seed() {
+  await signIn();
+  console.log(`0. Signed in as ${DEMO_USER.email} (a made-up person).`);
+
   const resume = new FormData();
   resume.set(
     "resume",
@@ -81,7 +122,10 @@ async function seed() {
 
   const queued = await post("/api/applications/queue", new FormData());
   console.log(`5. Queued ${queued.searchParams.get("queued")} matching jobs.`);
-  console.log(`\nOpen ${APP_URL}/jobs, then run: pnpm demo worker`);
+  console.log(
+    `\nOpen ${APP_URL}/jobs and sign in as ${DEMO_USER.email} with the demo password in scripts/demo.mjs.`,
+  );
+  console.log("Then run: pnpm demo worker");
 }
 
 const command = process.argv[2];

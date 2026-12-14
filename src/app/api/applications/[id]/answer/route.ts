@@ -2,12 +2,14 @@ import { NextResponse } from "next/server";
 
 import { answerParked } from "@/lib/apply/parked";
 import { isUuid } from "@/lib/apply/repo";
+import { signInFirst, userFromRequest } from "@/lib/auth/current-user";
 import { getDb } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
 /** Receives the user's answers to a parked application's open questions. */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  if (!(await userFromRequest(request))) return signInFirst();
   const { id } = await params;
   if (!isUuid(id)) return new Response("Not found", { status: 404 });
 

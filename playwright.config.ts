@@ -4,19 +4,22 @@ const isCI = Boolean(process.env["CI"]);
 
 export default defineConfig({
   testDir: "./e2e",
-  // The app holds one user's data, so spec files that write must not run side by side.
+  // Spec files that write share one signed-in test user, so they must not run side by side.
   fullyParallel: false,
   workers: 1,
   forbidOnly: isCI,
   retries: isCI ? 2 : 0,
   reporter: [["list"], ["html", { open: "never" }]],
+  // Signs the made-up test user in once; every spec starts from that session.
+  globalSetup: "./e2e/global-setup.ts",
   use: {
     ...devices["Desktop Chrome"],
-    baseURL: "http://127.0.0.1:3000",
+    baseURL: "http://localhost:3000",
+    storageState: "local-data/e2e-auth.json",
   },
   webServer: {
     command: "pnpm build && pnpm start",
-    url: "http://127.0.0.1:3000",
+    url: "http://localhost:3000/api/health",
     timeout: 180_000,
     reuseExistingServer: !isCI,
     // No connection string here on purpose: the tests run on a throwaway embedded Postgres.
@@ -25,12 +28,19 @@ export default defineConfig({
       // Blank on purpose: a real key or switch in .env.local must never reach the tests.
       OPENAI_API_KEY: "",
       ALLOW_REAL_SUBMIT: "",
+      RESEND_API_KEY: "",
+      SIGNUP_ALLOWED_EMAILS: "",
+      REQUIRE_SIGNUP_ALLOWLIST: "",
       ALLOW_LOCAL_DB: "true",
       LOCAL_DB_DIR: "local-data/pglite-e2e",
       LOCAL_FILES_DIR: "local-data/files-e2e",
       JOB_FEEDS: "fixtures",
-      // A made-up value: it only guards the worker API of this throwaway test server.
+      // Made-up values: they only guard this throwaway test server.
       WORKER_TOKEN: "local-test-worker-token",
+      BETTER_AUTH_SECRET: "e2e-only-secret-for-the-throwaway-test-server-0123456789",
+      BETTER_AUTH_URL: "http://localhost:3000",
+      // Tests sign in more often than the production rate limit allows.
+      DISABLE_AUTH_RATE_LIMIT: "true",
     },
   },
 });

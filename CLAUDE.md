@@ -30,7 +30,8 @@ and `docs/05-build-workflow.md` for the work items and the merge-on-green loop.
 | `src/lib/env.ts` | `requireEnv`. Every environment variable goes through it |
 | `src/lib/db/` | Schema and `getDb()` |
 | `src/lib/storage/` | `getFileStore()`: R2 on Cloudflare, `local-data/files` elsewhere |
-| `src/proxy.ts` | The password gate. Next.js 16 calls middleware `proxy` |
+| `src/proxy.ts` | The sign-in gate (cookie check only). Next.js 16 calls middleware `proxy` |
+| `src/lib/auth/` | Better Auth (`auth.ts`), `requireUser()` / `userFromRequest()`, the worker's bearer token |
 | `worker/` | The application agent: one adapter per job site in `worker/adapters/`. Never imported by `src/app/`. It reaches the app only through `/api/worker/*` |
 | `src/lib/apply/` | Deciding what goes in each form field (`plan.ts`, `rules.ts`), the queue, and parked questions |
 | `src/lib/jobs/`, `src/lib/match/` | Job feeds, then hard filters and scoring |
@@ -174,10 +175,22 @@ To turn deploys on (each of these needs a person):
 1. Create the R2 bucket: `pnpm exec wrangler r2 bucket create auto-ai-job-application-files`.
 2. Add the repository secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and `DATABASE_URL`.
 3. Set the Worker's own secrets with `pnpm exec wrangler secret put <NAME>`: `DATABASE_URL`,
-   `OPENAI_API_KEY`, `APP_PASSWORD`, `WORKER_TOKEN`.
+   `OPENAI_API_KEY`, `WORKER_TOKEN`, `BETTER_AUTH_SECRET`, `SIGNUP_ALLOWED_EMAILS`, and
+   `RESEND_API_KEY` for password-reset email.
 
 Until the Cloudflare secrets exist, the deploy job skips and stays green. The deployed app answers
-503 to everything until `APP_PASSWORD` is set, so it is never open to the public by accident.
+503 to everything but `/api/health` until `BETTER_AUTH_SECRET` is set, and nobody can create an
+account there until `SIGNUP_ALLOWED_EMAILS` lists them, so it is never open to the public by accident.
+
+## Sign-in
+
+Better Auth, email and password, users stored in the same database (`src/lib/db/auth-schema.ts`).
+`src/proxy.ts` only checks that a session cookie exists; the check that counts is `requireUser()`
+in the `(app)` layout and `userFromRequest()` at the top of every API route that touches data. A
+new route that skips it is open to anyone holding any cookie. Passwords are hashed with PBKDF2
+through Web Crypto (`src/lib/auth/password.ts`) because Better Auth's default scrypt can exceed a
+Cloudflare Worker's CPU limit. Email verification is off: Resend's shared sender only reaches the
+Resend account owner until a domain is verified.
 
 ## What the harness adds
 

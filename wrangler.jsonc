@@ -11,8 +11,10 @@
   "r2_buckets": [{ "binding": "FILES", "bucket_name": "auto-ai-job-application-files" }],
   "vars": {
     "FILE_STORE": "r2",
-    // The deployed app refuses every request until APP_PASSWORD is set as a secret.
-    "REQUIRE_PASSWORD": "true"
+    // Nobody can create an account until SIGNUP_ALLOWED_EMAILS is set as a secret.
+    "REQUIRE_SIGNUP_ALLOWLIST": "true",
+    "BETTER_AUTH_URL": "https://applify-ai.terrell-eff.workers.dev"
   }
-  // Secrets, set with `wrangler secret put`: DATABASE_URL, OPENAI_API_KEY, APP_PASSWORD, WORKER_TOKEN
+  // Secrets, set with `wrangler secret put`: DATABASE_URL, OPENAI_API_KEY, WORKER_TOKEN,
+  // BETTER_AUTH_SECRET (the app answers 503 without it), SIGNUP_ALLOWED_EMAILS, RESEND_API_KEY
 }

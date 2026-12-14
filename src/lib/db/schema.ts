@@ -10,7 +10,9 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
-/** Until sign-in exists (work item 5.3) every row belongs to this one user. */
+export * from "./auth-schema";
+
+/** Until each person's data is kept apart, every signed-in person shares this one set of rows. */
 export const DEFAULT_USER_ID = "default";
 
 export const platformEnum = pgEnum("platform", ["greenhouse", "lever", "ashby"]);

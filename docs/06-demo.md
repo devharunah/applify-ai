@@ -29,14 +29,16 @@ Terminal 1, and leave it running:
 pnpm demo app
 ```
 
-Wait for `Ready`, then open <http://localhost:3210>.
+Wait for `Ready`, then open <http://localhost:3210>. It shows the sign-in page. Step 2 creates the
+made-up demo account; sign in with `jordan.avery@example.com` and the demo-only password in
+`scripts/demo.mjs`.
 
 ## The run
 
 | Step | Say | Do |
 |---|---|---|
-| 1 | "A job form asks the same twenty questions every time." | Show the home page |
-| 2 | "You give it your resume and answer some questions once." | Terminal 2: `pnpm demo seed`. It prints five lines: resume uploaded, questions answered, 8 jobs found, 4 scored, 3 queued |
+| 1 | "A job form asks the same twenty questions every time." | Show the sign-in page |
+| 2 | "You give it your resume and answer some questions once." | Terminal 2: `pnpm demo seed`. It prints six lines: signed in as the demo person, resume uploaded, questions answered, 8 jobs found, 4 scored, 3 queued |
 | 3 | "It read the resume into a profile." | Open **Profile** |
 | 4 | "These are the only questions it will ever ask up front." | Open **Questions** |
 | 5 | "It found jobs on company career pages and ranked them, with a reason for each." | Open **Jobs**. Three qualify; one is below the line; the filters list shows what was dropped and why |
