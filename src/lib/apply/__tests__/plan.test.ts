@@ -325,6 +325,19 @@ describe("answers given later", () => {
     });
   });
 
+  it.each([
+    "Are you legally authorized to work in the country for which you are applying?",
+    "Are you authorized to work in the country in which this job is located?",
+    "Are you located near this office?",
+  ])("treats as about one job: %s", (label) => {
+    expect(laterAnswerKey(label, "job-a")).not.toBe(laterAnswerKey(label, "job-b"));
+  });
+
+  it("shares an answer that does not depend on the job", () => {
+    const label = "Do you hold an active security clearance?";
+    expect(laterAnswerKey(label, "job-a")).toBe(laterAnswerKey(label, "job-b"));
+  });
+
   it("never overrides an answer the rules already know", async () => {
     const label = "Will you now or in the future require visa sponsorship?";
     const result = await one(field(label, yesNo), context({ [laterAnswerKey(label)]: "Yes" }));

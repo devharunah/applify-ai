@@ -8,6 +8,7 @@ import { chromium } from "playwright";
 import { requireEnv } from "@/lib/env";
 
 import { createWorkerApi } from "./api";
+import { servePracticeForms } from "./practice";
 import { processOne, spacingMs } from "./run";
 
 const log = (message: string) => process.stdout.write(`${new Date().toISOString()} ${message}\n`);
@@ -18,7 +19,11 @@ async function main() {
     requireEnv("WORKER_TOKEN"),
   );
   const spacing = Number(process.env["WORKER_SPACING_SECONDS"] || 90);
-  const allowSubmit = process.env["ALLOW_REAL_SUBMIT"] === "true";
+  const practice = process.env["WORKER_PRACTICE"] === "true";
+  // Practice mode never submits, whatever else is set.
+  const allowSubmit = !practice && process.env["ALLOW_REAL_SUBMIT"] === "true";
+  if (practice)
+    log("Practice mode: job sites are replaced by the made-up forms in fixtures/forms.");
   log(
     allowSubmit
       ? "REAL SUBMISSION is allowed by this worker. Forms are sent if the web app allows it too."
@@ -29,6 +34,7 @@ async function main() {
   try {
     for (;;) {
       const context = await browser.newContext();
+      if (practice) await servePracticeForms(context);
       const outcome = await processOne(api, context, { allowSubmit }).finally(() =>
         context.close(),
       );
