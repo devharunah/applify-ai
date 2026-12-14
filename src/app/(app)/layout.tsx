@@ -1,6 +1,10 @@
 import { Nav } from "@/components/nav";
+import { requireUser } from "@/lib/auth/current-user";
 
-export default function AppLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function AppLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  // The proxy only saw a cookie. This proves it, and sends anyone else to sign in.
+  await requireUser();
+
   return (
     <>
       <Nav />

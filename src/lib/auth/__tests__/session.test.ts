@@ -1,34 +1,43 @@
 /** @jest-environment node */
-import { decideGate, sessionTokenFor } from "../session";
+import { decideGate } from "../session";
 
 describe("access gate", () => {
-  const base = { pathname: "/", cookie: undefined, password: undefined, requirePassword: false };
+  const base = { pathname: "/jobs", hasSessionCookie: false, authConfigured: true };
 
-  it("is open on a laptop with no password set", async () => {
-    expect(await decideGate(base)).toBe("allow");
+  it("sends visitors without a session cookie to sign in", () => {
+    expect(decideGate(base)).toBe("login");
   });
 
-  it("fails closed when deployed without a password", async () => {
-    expect(await decideGate({ ...base, requirePassword: true })).toBe("misconfigured");
+  it("lets a session cookie through to the real check in the page or route", () => {
+    expect(decideGate({ ...base, hasSessionCookie: true })).toBe("allow");
   });
 
-  it("sends visitors without the cookie to the login page", async () => {
-    expect(await decideGate({ ...base, password: "s3cret" })).toBe("login");
-    expect(await decideGate({ ...base, password: "s3cret", cookie: "wrong" })).toBe("login");
+  it("always allows the sign-in pages, Better Auth's endpoints and the health check", () => {
+    for (const pathname of [
+      "/login",
+      "/signup",
+      "/forgot-password",
+      "/reset-password",
+      "/api/auth/sign-in/email",
+      "/api/health",
+    ]) {
+      expect(decideGate({ ...base, pathname })).toBe("allow");
+    }
   });
 
-  it("lets the right cookie through", async () => {
-    const cookie = await sessionTokenFor("s3cret");
-    expect(await decideGate({ ...base, password: "s3cret", cookie })).toBe("allow");
+  it("leaves the worker API to its own bearer token", () => {
+    expect(decideGate({ ...base, pathname: "/api/worker/next" })).toBe("allow");
   });
 
-  it("always allows the login page and the health check", async () => {
-    const locked = { ...base, password: "s3cret", requirePassword: true };
-    expect(await decideGate({ ...locked, pathname: "/login" })).toBe("allow");
-    expect(await decideGate({ ...locked, pathname: "/api/health" })).toBe("allow");
+  it("does not treat look-alike paths as open", () => {
+    expect(decideGate({ ...base, pathname: "/login/extra" })).toBe("login");
+    expect(decideGate({ ...base, pathname: "/api/authx" })).toBe("login");
   });
 
-  it("never stores the password itself in the cookie", async () => {
-    expect(await sessionTokenFor("s3cret")).not.toContain("s3cret");
+  it("fails closed when deployed without a secret, except for the health check", () => {
+    const broken = { ...base, authConfigured: false, hasSessionCookie: true };
+    expect(decideGate(broken)).toBe("misconfigured");
+    expect(decideGate({ ...broken, pathname: "/login" })).toBe("misconfigured");
+    expect(decideGate({ ...broken, pathname: "/api/health" })).toBe("allow");
   });
 });

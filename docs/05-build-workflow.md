@@ -114,7 +114,7 @@ ask for more than that, and this table says plainly which were not met.
 | 4.3 | Merged, switched off | **No real application was sent**, by design: that needs the group's agreement |
 | 5.1 | Merged | Questions were read from 6 real Lever pages without typing. No real form was filled |
 | 5.2 | Merged | Questions were read from 4 of 6 real Ashby pages without typing. No real form was filled |
-| 5.3 | Not built | The item applies only if more than one person will use the app. Every table already carries a user id, so adding sign-in later is contained. Until then one shared password guards the app |
+| 5.3 | In progress | Sign-in with Better Auth replaced the shared password. Every signed-in person still sees one shared set of data until the next pull request keeps each person's apart |
 | 5.4 | Merged | Rehearsed with the worker's browser hidden; not yet watched with it visible |
 | 5.5 | Not tried | No Cloudflare login. See `07-cloudflare-browser-trial.md` |
 

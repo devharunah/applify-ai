@@ -1,34 +1,33 @@
-export const SESSION_COOKIE = "app_session";
-
-/** The cookie holds a hash of the password, never the password itself. */
-export async function sessionTokenFor(password: string): Promise<string> {
-  const bytes = new TextEncoder().encode(`auto-ai-job-application:${password}`);
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
-
-  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
-}
-
 export type GateDecision = "allow" | "login" | "misconfigured";
 
 interface GateInput {
   pathname: string;
-  cookie: string | undefined;
-  password: string | undefined;
-  requirePassword: boolean;
+  /** Whether the request carries a Better Auth session cookie. Not yet checked against the database. */
+  hasSessionCookie: boolean;
+  /** Whether this server can sign sessions: always off production, BETTER_AUTH_SECRET in production. */
+  authConfigured: boolean;
 }
 
-const OPEN_PATHS = ["/login", "/api/login", "/api/health"];
+/** Pages and endpoints a signed-out visitor may reach. */
+export const OPEN_PAGES = ["/login", "/signup", "/forgot-password", "/reset-password"];
+const OPEN_API = ["/api/health"];
 
 /**
- * Decides whether a request may pass. With no password configured the app is open, which is
- * right on a laptop; the deployed app sets REQUIRE_PASSWORD and so fails closed instead.
- * `/api/worker/*` is not covered here: it checks its own bearer token.
+ * The cheap first check in `src/proxy.ts`: no session cookie, no entry. The cookie is only
+ * proven by `requireUser()` and `userFromRequest()` in `current-user.ts`, which every page
+ * and route that touches data calls. `/api/worker/*` checks its own bearer token.
  */
-export async function decideGate(input: GateInput): Promise<GateDecision> {
-  const { pathname, cookie, password, requirePassword } = input;
+export function decideGate(input: GateInput): GateDecision {
+  const { pathname, hasSessionCookie, authConfigured } = input;
 
-  if (OPEN_PATHS.includes(pathname) || pathname.startsWith("/api/worker/")) return "allow";
-  if (!password) return requirePassword ? "misconfigured" : "allow";
+  if (OPEN_API.includes(pathname)) return "allow";
+  if (!authConfigured) return "misconfigured";
+  if (
+    OPEN_PAGES.includes(pathname) ||
+    pathname.startsWith("/api/auth/") ||
+    pathname.startsWith("/api/worker/")
+  )
+    return "allow";
 
-  return cookie === (await sessionTokenFor(password)) ? "allow" : "login";
+  return hasSessionCookie ? "allow" : "login";
 }

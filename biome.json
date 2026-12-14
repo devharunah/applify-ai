@@ -24,6 +24,7 @@
       ".next",
       "coverage",
       "test-results",
+      "local-data",
       "playwright-report",
       "pnpm-lock.yaml",
       "next-env.d.ts",

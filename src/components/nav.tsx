@@ -1,6 +1,8 @@
 import type { Route } from "next";
 import Link from "next/link";
 
+import { SignOutButton } from "@/components/auth-forms";
+
 const items: { href: Route; label: string }[] = [
   { href: "/resume", label: "Resume" },
   { href: "/profile", label: "Profile" },
@@ -26,6 +28,7 @@ export function Nav() {
             {item.label}
           </Link>
         ))}
+        <SignOutButton />
       </nav>
     </header>
   );

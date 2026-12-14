@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { signInFirst, userFromRequest } from "@/lib/auth/current-user";
 import { getDb } from "@/lib/db";
 import { getFeedSetup } from "@/lib/jobs/feeds";
 import { ingestAll } from "@/lib/jobs/ingest";
@@ -11,6 +12,7 @@ export const maxDuration = 300;
 
 /** Pulls the latest jobs from every active company board. */
 export async function POST(request: Request) {
+  if (!(await userFromRequest(request))) return signInFirst();
   const db = await getDb();
   const { fetcher, companies } = await getFeedSetup();
 

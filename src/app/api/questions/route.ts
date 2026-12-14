@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { signInFirst, userFromRequest } from "@/lib/auth/current-user";
 import { getDb } from "@/lib/db";
 import { runFilters } from "@/lib/match/run-filters";
 import { saveQuestionnaire } from "@/lib/questions/repo";
@@ -8,6 +9,7 @@ import { validateQuestionnaire } from "@/lib/questions/validate";
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
+  if (!(await userFromRequest(request))) return signInFirst();
   const form = await request.formData();
   const input: Record<string, string> = {};
   for (const [key, value] of form.entries()) {

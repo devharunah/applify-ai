@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { getAi } from "@/lib/ai";
+import { signInFirst, userFromRequest } from "@/lib/auth/current-user";
 import { getDb } from "@/lib/db";
 import { clearScores } from "@/lib/match/run-scoring";
 import { getProfile, saveResume } from "@/lib/profile/repo";
@@ -19,6 +20,7 @@ function back(request: Request, error: string) {
 
 /** Receives the upload form. Stores the file, then sends the browser back to the resume page. */
 export async function POST(request: Request) {
+  if (!(await userFromRequest(request))) return signInFirst();
   const form = await request.formData();
   const file = form.get("resume");
 
@@ -61,7 +63,8 @@ export async function POST(request: Request) {
 }
 
 /** Streams the stored resume back, so the owner can check what the app holds. */
-export async function GET() {
+export async function GET(request: Request) {
+  if (!(await userFromRequest(request))) return signInFirst();
   const [db, store] = await Promise.all([getDb(), getFileStore()]);
   const current = await getProfile(db);
   const file = current?.resumeKey ? await store.get(current.resumeKey) : null;

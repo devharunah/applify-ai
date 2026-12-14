@@ -1,19 +1,20 @@
+import { getSessionCookie } from "better-auth/cookies";
 import { type NextRequest, NextResponse } from "next/server";
 
-import { SESSION_COOKIE, decideGate } from "@/lib/auth/session";
+import { decideGate } from "@/lib/auth/session";
 
 export async function proxy(request: NextRequest) {
-  const decision = await decideGate({
+  const decision = decideGate({
     pathname: request.nextUrl.pathname,
-    cookie: request.cookies.get(SESSION_COOKIE)?.value,
-    password: process.env["APP_PASSWORD"],
-    requirePassword: process.env["REQUIRE_PASSWORD"] === "true",
+    hasSessionCookie: Boolean(getSessionCookie(request)),
+    authConfigured:
+      process.env["NODE_ENV"] !== "production" || Boolean(process.env["BETTER_AUTH_SECRET"]),
   });
 
   if (decision === "allow") return NextResponse.next();
 
   if (decision === "misconfigured") {
-    return new NextResponse("This app is not set up yet: APP_PASSWORD is missing.", {
+    return new NextResponse("This app is not set up yet: BETTER_AUTH_SECRET is missing.", {
       status: 503,
     });
   }
