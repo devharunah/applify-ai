@@ -13,6 +13,9 @@ export async function getFeedSetup(): Promise<{ fetcher: FeedFetcher; companies:
 
   const { readFile } = await import("node:fs/promises");
   const fetcher: FeedFetcher = async (url) => {
+    // The practice form's question list stands in for every fixture job's questions.
+    if (url.includes("questions=true"))
+      return JSON.parse(await readFile("fixtures/forms/greenhouse-questions.json", "utf8"));
     const company = FIXTURE_COMPANIES.find((candidate) => url.includes(`/${candidate.boardToken}`));
     if (!company) throw new Error("Feed answered 404");
     return JSON.parse(await readFile(`fixtures/feeds/${company.boardToken}.json`, "utf8"));

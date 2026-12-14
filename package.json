@@ -20,7 +20,8 @@
     "db:migrate": "drizzle-kit migrate",
     "cf:build": "node scripts/cf.mjs build",
     "cf:preview": "node scripts/cf.mjs preview",
-    "cf:deploy": "node scripts/cf.mjs deploy"
+    "cf:deploy": "node scripts/cf.mjs deploy",
+    "worker": "tsx --env-file-if-exists=.env.local worker/index.ts"
   },
   "pnpm": {
     "onlyBuiltDependencies": ["@biomejs/biome", "unrs-resolver"]

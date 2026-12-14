@@ -1,0 +1,88 @@
+import { readFileSync } from "node:fs";
+
+import { expect, test } from "@playwright/test";
+
+import { createWorkerApi } from "../worker/api";
+import { processOne, spacingMs } from "../worker/run";
+
+const TOKEN = "local-test-worker-token";
+const formHtml = readFileSync("fixtures/forms/greenhouse.html", "utf8");
+
+test.describe.configure({ mode: "serial" });
+
+test("the worker API refuses callers without the token", async ({ request }) => {
+  expect((await request.post("/api/worker/next")).status()).toBe(401);
+  expect(
+    (
+      await request.post("/api/worker/next", { headers: { authorization: "Bearer wrong" } })
+    ).status(),
+  ).toBe(401);
+  expect((await request.get("/api/worker/resume")).status()).toBe(401);
+  expect(
+    (
+      await request.post("/api/worker/result", {
+        multipart: { applicationId: "x", outcome: "filled" },
+      })
+    ).status(),
+  ).toBe(401);
+});
+
+test("queued jobs are filled in dry-run, one by one, until the queue is empty", async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  // Set up: resume, answers, jobs, scores.
+  await page.goto("/resume");
+  await page.getByLabel("Resume file").setInputFiles("fixtures/sample-resume.pdf");
+  await page.getByRole("button", { name: /resume$/ }).click();
+  await expect(page).toHaveURL(/\/profile/);
+
+  await page.goto("/questions");
+  await page.locator('[name="work_countries"]').fill("Kenya, Uganda");
+  await page.locator('[name="needs_sponsorship"][value="no"]').check();
+  await page.locator('[name="work_mode"]').selectOption("Any");
+  await page.locator('[name="target_roles"]').fill("Software Engineer, Backend Engineer");
+  await page.locator('[name="min_salary"]').fill("");
+  await page.locator('[name="notice_period"]').fill("One month");
+  await page.locator('[name="excluded_companies"]').fill("");
+  await page.locator('[name="over_18"][value="yes"]').check();
+  await page.locator('[name="consent_privacy_notices"][value="yes"]').check();
+  await page.getByRole("button", { name: "Save answers" }).click();
+  await expect(page.getByText("Answers saved.")).toBeVisible();
+
+  await page.goto("/jobs");
+  await page.getByRole("button", { name: "Refresh jobs" }).click();
+  await page.getByRole("button", { name: "Score jobs" }).click();
+  await page.getByRole("button", { name: "Queue matches" }).click();
+  await expect(page.getByText(/Queued 1 job\(s\)/)).toBeVisible();
+
+  // The worker, with the practice form served in place of the real address.
+  const api = createWorkerApi(baseURL ?? "", TOKEN);
+  const context = await browser.newContext();
+  await context.route("https://job-boards.greenhouse.io/**", (route) =>
+    route.fulfill({ contentType: "text/html", body: formHtml }),
+  );
+  let submitted = false;
+  context.on("request", (request) => {
+    if (request.method() !== "GET" && request.url().includes("greenhouse")) submitted = true;
+  });
+
+  expect(await processOne(api, context)).toEqual({
+    kind: "done",
+    outcome: "filled",
+    title: "Senior Backend Engineer",
+  });
+  expect(await processOne(api, context)).toEqual({ kind: "idle", reason: "empty" });
+  expect(submitted).toBe(false);
+  await context.close();
+
+  // Queueing again finds nothing new: the job already has an application.
+  await page.getByRole("button", { name: "Queue matches" }).click();
+  await expect(page.getByText(/Queued 0 job\(s\)/)).toBeVisible();
+});
+
+test("the pause between applications stays within a quarter of the setting", () => {
+  expect(spacingMs(90, 0)).toBe(67_500);
+  expect(spacingMs(90, 1)).toBe(112_500);
+});

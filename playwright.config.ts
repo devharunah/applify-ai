@@ -26,6 +26,8 @@ export default defineConfig({
       LOCAL_DB_DIR: "local-data/pglite-e2e",
       LOCAL_FILES_DIR: "local-data/files-e2e",
       JOB_FEEDS: "fixtures",
+      // A made-up value: it only guards the worker API of this throwaway test server.
+      WORKER_TOKEN: "local-test-worker-token",
     },
   },
 });
