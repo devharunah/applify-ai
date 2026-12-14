@@ -12,7 +12,7 @@ export const norm = (text: string) =>
  * this job is located"). Such an answer is kept for that one job and never reused for another.
  */
 export const isJobSpecific = (label: string) =>
-  /\bthis (job|role|position|location|country|office|vacancy|opportunity)\b|\bthe (job|role|position) (is|will be) (located|based)\b/.test(
+  /\bthis (job|role|position|location|country|office|vacancy|opportunity)\b|\bthe (job|role|position) (is|will be) (located|based)\b|\b(for|to) which you are applying\b|\byou are applying (for|to)\b/.test(
     norm(label),
   );
 

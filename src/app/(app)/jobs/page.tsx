@@ -163,7 +163,11 @@ export default async function JobsPage({
                     <span className="font-normal text-ink-subtle">· {job.companyName}</span>
                   </p>
                   <p className="mt-0.5 text-xs text-ink-tertiary">
-                    {[job.location, job.remote ? "Remote" : null, pay(job)]
+                    {[
+                      job.location,
+                      job.remote && !/remote/i.test(job.location ?? "") ? "Remote" : null,
+                      pay(job),
+                    ]
                       .filter(Boolean)
                       .join(" · ")}
                   </p>

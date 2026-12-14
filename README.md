@@ -64,3 +64,7 @@ Started from [claude-nextjs-supabase-template](https://github.com/devharunah/cla
 The Claude Code configuration in `.claude/` is MIT licensed work by Affaan Mustafa, from
 [everything-claude-code](https://github.com/affaan-m/everything-claude-code). `DESIGN.md` comes from
 [awesome-design-md](https://github.com/devharunah/awesome-design-md).
+
+## Demo
+
+A five-minute, fully offline demo with a made-up person and practice forms: see [docs/06-demo.md](docs/06-demo.md).
