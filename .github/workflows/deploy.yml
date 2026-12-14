@@ -74,5 +74,11 @@ jobs:
           URL: ${{ steps.deploy.outputs.url }}
         run: |
           if [ -z "$URL" ]; then echo "::error::The deploy printed no workers.dev address."; exit 1; fi
-          code=$(curl -s -o /dev/null -w '%{http_code}' --retry 5 --retry-all-errors "$URL/api/health")
-          echo "/api/health -> $code"; [ "$code" = 200 ]
+          # A brand-new workers.dev address answers 404 for its first moments, so try for a minute.
+          for attempt in $(seq 1 12); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "$URL/api/health" || true)
+            echo "/api/health -> $code (attempt $attempt)"
+            [ "$code" = 200 ] && exit 0
+            sleep 5
+          done
+          exit 1
