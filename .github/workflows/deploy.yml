@@ -56,8 +56,11 @@ jobs:
           set -o pipefail
           pnpm cf:build
           # Names are counted, never printed: this log is public.
-          buckets=$(pnpm exec wrangler r2 bucket list 2>/dev/null | grep 'name:' || true)
+          listing=$(pnpm exec wrangler r2 bucket list 2>&1 || true)
+          buckets=$(echo "$listing" | grep 'name:' || true)
           if ! echo "$buckets" | grep -q 'auto-ai-job-application-files'; then
+            # What Cloudflare answered, without any bucket details.
+            echo "$listing" | grep -vE 'name:|creation_date:' | grep -iE 'error|code|auth|permission|account|token' | head -12 || true
             echo "::error::The deploy token cannot see the R2 bucket (it sees $(echo "$buckets" | grep -c 'name:' || true) buckets). Check that CLOUDFLARE_ACCOUNT_ID is the account that owns the bucket and that the token has Workers R2 Storage: Edit."
             exit 1
           fi
