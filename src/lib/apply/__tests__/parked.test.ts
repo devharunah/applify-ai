@@ -17,6 +17,9 @@ import { parseResumeOffline } from "@/lib/resume/offline";
 import { answerParked, openQuestions, retryApplication } from "../parked";
 import { enqueueQualifying, prepareNext, statusCounts } from "../queue";
 
+/** The made-up signed-in person these tests act as. */
+const USER = "user-a";
+
 const profile = parseResumeOffline(
   readFileSync("fixtures/sample-resume.txt", "utf8"),
   new Date("2026-12-14"),
@@ -54,22 +57,30 @@ async function parkedDb() {
   const db = await createLocalDb();
   await seedCompanies(db, FIXTURE_COMPANIES);
   await ingestAll(db, fetcher);
-  await saveQuestionnaire(db, {
-    work_countries: "Kenya, Uganda",
-    needs_sponsorship: "no",
-    work_mode: "Any",
-    target_roles: "Software Engineer, Backend Engineer, Nurse",
-    notice_period: "One month",
-    over_18: "yes",
-    consent_privacy_notices: "yes",
-    excluded_companies: "Example Lever Co, Example Ashby Co",
-    daily_limit: "15",
-    min_match_score: "0",
-  });
-  await saveResume(db, { resumeKey: "resumes/x.pdf", resumeFilename: "x.pdf", data: profile });
-  await runFilters(db);
-  await runScoring(db, null, 100);
-  expect((await enqueueQualifying(db)).queued).toBeGreaterThanOrEqual(2);
+  await saveQuestionnaire(
+    db,
+    {
+      work_countries: "Kenya, Uganda",
+      needs_sponsorship: "no",
+      work_mode: "Any",
+      target_roles: "Software Engineer, Backend Engineer, Nurse",
+      notice_period: "One month",
+      over_18: "yes",
+      consent_privacy_notices: "yes",
+      excluded_companies: "Example Lever Co, Example Ashby Co",
+      daily_limit: "15",
+      min_match_score: "0",
+    },
+    USER,
+  );
+  await saveResume(
+    db,
+    { resumeKey: "resumes/x.pdf", resumeFilename: "x.pdf", data: profile },
+    USER,
+  );
+  await runFilters(db, USER);
+  await runScoring(db, null, 100, USER);
+  expect((await enqueueQualifying(db, USER)).queued).toBeGreaterThanOrEqual(2);
   // Every form asks the clearance question, so every job parks.
   expect(await prepareNext(db, null, fetcher, now)).toEqual({ kind: "idle", reason: "empty" });
   return db;
@@ -95,11 +106,11 @@ describe("answering a parked question", () => {
     const parked = await db.select().from(applications);
     const [open] = await openQuestions(db, parked[0]?.id ?? "");
 
-    const outcome = await answerParked(db, parked[0]?.id ?? "", { [open?.id ?? ""]: "No" });
+    const outcome = await answerParked(db, parked[0]?.id ?? "", { [open?.id ?? ""]: "No" }, USER);
 
     expect(outcome).toEqual({ ok: true, requeued: parked.length });
-    expect(await statusCounts(db)).toEqual({ queued: parked.length });
-    expect((await listLaterAnswers(db)).map((row) => [row.question, row.answer])).toEqual([
+    expect(await statusCounts(db, USER)).toEqual({ queued: parked.length });
+    expect((await listLaterAnswers(db, USER)).map((row) => [row.question, row.answer])).toEqual([
       [CLEARANCE, "No"],
     ]);
 
@@ -115,12 +126,12 @@ describe("answering a parked question", () => {
     const db = await parkedDb();
     const [first] = await db.select().from(applications);
     const [open] = await openQuestions(db, first?.id ?? "");
-    await answerParked(db, first?.id ?? "", { [open?.id ?? ""]: "No" });
+    await answerParked(db, first?.id ?? "", { [open?.id ?? ""]: "No" }, USER);
 
-    await saveQuestionnaire(db, { work_countries: "Kenya" });
+    await saveQuestionnaire(db, { work_countries: "Kenya" }, USER);
 
-    expect(Object.values(await getAnswers(db))).toContain("No");
-    expect(await listLaterAnswers(db)).toHaveLength(1);
+    expect(Object.values(await getAnswers(db, USER))).toContain("No");
+    expect(await listLaterAnswers(db, USER)).toHaveLength(1);
   });
 
   it("refuses an answer that is not one of the form's choices, and an empty one", async () => {
@@ -128,14 +139,16 @@ describe("answering a parked question", () => {
     const [first] = await db.select().from(applications);
     const [open] = await openQuestions(db, first?.id ?? "");
 
-    expect(await answerParked(db, first?.id ?? "", { [open?.id ?? ""]: "Maybe" })).toMatchObject({
+    expect(
+      await answerParked(db, first?.id ?? "", { [open?.id ?? ""]: "Maybe" }, USER),
+    ).toMatchObject({
       ok: false,
     });
-    expect(await answerParked(db, first?.id ?? "", {})).toEqual({
+    expect(await answerParked(db, first?.id ?? "", {}, USER)).toEqual({
       ok: false,
       error: "Answer at least one question.",
     });
-    expect(await listLaterAnswers(db)).toHaveLength(0);
+    expect(await listLaterAnswers(db, USER)).toHaveLength(0);
   });
 
   it("refuses to answer for an application that is not parked", async () => {
@@ -146,7 +159,7 @@ describe("answering a parked question", () => {
       .set({ status: "dry_run" })
       .where(eq(applications.id, first?.id ?? ""));
 
-    expect(await answerParked(db, first?.id ?? "", { x: "No" })).toMatchObject({ ok: false });
+    expect(await answerParked(db, first?.id ?? "", { x: "No" }, USER)).toMatchObject({ ok: false });
   });
 });
 
@@ -159,8 +172,8 @@ describe("retryApplication", () => {
       .set({ status: "dry_run" })
       .where(eq(applications.id, second?.id ?? ""));
 
-    expect(await retryApplication(db, first?.id ?? "")).toBe(true);
-    expect(await retryApplication(db, second?.id ?? "")).toBe(false);
+    expect(await retryApplication(db, first?.id ?? "", USER)).toBe(true);
+    expect(await retryApplication(db, second?.id ?? "", USER)).toBe(false);
 
     const [again] = await db
       .select()

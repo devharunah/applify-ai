@@ -12,7 +12,10 @@ import {
 
 export * from "./auth-schema";
 
-/** Until each person's data is kept apart, every signed-in person shares this one set of rows. */
+/**
+ * Rows written before sign-in existed carry this id. The first account created takes them
+ * over (`claimUnownedData` in `src/lib/auth/claim.ts`). Nothing new is written with it.
+ */
 export const DEFAULT_USER_ID = "default";
 
 export const platformEnum = pgEnum("platform", ["greenhouse", "lever", "ashby"]);
@@ -39,7 +42,7 @@ export const profile = pgTable(
   "profile",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    userId: text("user_id").notNull().default(DEFAULT_USER_ID),
+    userId: text("user_id").notNull(),
     /** The structured resume. Shape: `Profile` in `src/lib/profile/schema.ts`. */
     data: jsonb("data").notNull(),
     resumeKey: text("resume_key"),
@@ -56,7 +59,7 @@ export const answers = pgTable(
   "answers",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    userId: text("user_id").notNull().default(DEFAULT_USER_ID),
+    userId: text("user_id").notNull(),
     /** Stable key such as `needs_sponsorship`, or a normalised question for later answers. */
     key: text("key").notNull(),
     question: text("question").notNull(),
@@ -97,21 +100,38 @@ export const jobs = pgTable(
     payMax: integer("pay_max"),
     payCurrency: text("pay_currency"),
     applyUrl: text("apply_url").notNull(),
-    /** `null` until filters run; then `pass` or the name of the filter that dropped it. */
-    filterResult: text("filter_result"),
-    score: integer("score"),
-    scoreReason: text("score_reason"),
     firstSeenAt: timestamp("first_seen_at", { withTimezone: true }).notNull().defaultNow(),
     lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [uniqueIndex("jobs_platform_external_idx").on(table.platform, table.externalId)],
 );
 
+/**
+ * How one job fits one person. Jobs are public and shared; whether a job passes someone's
+ * filters, and how well it scores against their resume, is theirs alone.
+ */
+export const jobMatches = pgTable(
+  "job_matches",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id").notNull(),
+    jobId: uuid("job_id")
+      .notNull()
+      .references(() => jobs.id, { onDelete: "cascade" }),
+    /** `pass` or the name of the filter that dropped the job. No row means not filtered yet. */
+    filterResult: text("filter_result").notNull(),
+    score: integer("score"),
+    scoreReason: text("score_reason"),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [uniqueIndex("job_matches_user_job_idx").on(table.userId, table.jobId)],
+);
+
 export const applications = pgTable(
   "applications",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    userId: text("user_id").notNull().default(DEFAULT_USER_ID),
+    userId: text("user_id").notNull(),
     jobId: uuid("job_id")
       .notNull()
       .references(() => jobs.id, { onDelete: "cascade" }),

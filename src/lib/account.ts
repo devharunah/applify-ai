@@ -1,18 +1,18 @@
-import { eq, isNotNull } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 
 import type { Db } from "@/lib/db";
-import { DEFAULT_USER_ID, answers, applications, jobs, profile } from "@/lib/db/schema";
+import { answers, applications, jobMatches, profile, user } from "@/lib/db/schema";
 import type { FileStore } from "@/lib/storage/types";
 
 /**
  * Deletes everything the app holds about the user: the resume file, the profile, every answer,
- * every application with its answer log, and every screenshot. Job listings stay (they are
- * public data) but lose their scores, which described the deleted profile.
+ * every application with its answer log, every screenshot, and their job filters and scores.
+ * Job listings stay: they are public and shared. Other people's data is untouched.
  */
 export async function deleteAllUserData(
   db: Db,
   store: FileStore,
-  userId = DEFAULT_USER_ID,
+  userId: string,
 ): Promise<{ files: number; applications: number }> {
   const [stored] = await db
     .select({ key: profile.resumeKey })
@@ -35,7 +35,19 @@ export async function deleteAllUserData(
     .returning({ id: applications.id });
   await db.delete(answers).where(eq(answers.userId, userId));
   await db.delete(profile).where(eq(profile.userId, userId));
-  await db.update(jobs).set({ score: null, scoreReason: null }).where(isNotNull(jobs.score));
+  await db.delete(jobMatches).where(eq(jobMatches.userId, userId));
 
   return { files: keys.length, applications: removed.length };
+}
+
+/** Deletes everything held about the person, then the account itself: sign-in, sessions, all. */
+export async function deleteAccount(
+  db: Db,
+  store: FileStore,
+  userId: string,
+): Promise<{ files: number; applications: number }> {
+  const removed = await deleteAllUserData(db, store, userId);
+  // Sessions and the password hash go with the user row (cascade).
+  await db.delete(user).where(eq(user.id, userId));
+  return removed;
 }

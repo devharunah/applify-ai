@@ -29,6 +29,13 @@
       "when": 1797272306513,
       "tag": "0003_violet_betty_brant",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797274572718,
+      "tag": "0004_magenta_stingray",
+      "breakpoints": true
     }
   ]
 }

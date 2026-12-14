@@ -3,7 +3,8 @@ import type { FormField } from "@/lib/apply/types";
 
 export interface WorkerApi {
   next(): Promise<NextJob>;
-  resume(): Promise<Uint8Array>;
+  /** The resume of the person who owns this application. */
+  resume(applicationId: string): Promise<Uint8Array>;
   /** For sites with no published question list: send what was read off the page, get the plan. */
   plan(applicationId: string, fields: FormField[]): Promise<Exclude<PagePlan, { kind: "refused" }>>;
   report(result: {
@@ -29,8 +30,9 @@ export function createWorkerApi(baseUrl: string, token: string): WorkerApi {
     async next() {
       return (await (await call("/api/worker/next", { method: "POST" })).json()) as NextJob;
     },
-    async resume() {
-      return new Uint8Array(await (await call("/api/worker/resume")).arrayBuffer());
+    async resume(applicationId) {
+      const path = `/api/worker/resume?application=${encodeURIComponent(applicationId)}`;
+      return new Uint8Array(await (await call(path)).arrayBuffer());
     },
     async plan(applicationId, fields) {
       const response = await fetch(new URL("/api/worker/plan", baseUrl), {

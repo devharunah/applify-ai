@@ -1,5 +1,3 @@
-import { count, eq } from "drizzle-orm";
-
 import {
   Badge,
   Card,
@@ -8,12 +6,12 @@ import {
   buttonClass,
   secondaryButtonClass,
 } from "@/components/ui";
+import { requireUser } from "@/lib/auth/current-user";
 import { getDb } from "@/lib/db";
-import { jobs } from "@/lib/db/schema";
 import { jobCountsByCompany } from "@/lib/jobs/repo";
 import { FILTER_LABELS, type FilterResult } from "@/lib/match/filters";
 import { filterCounts } from "@/lib/match/run-filters";
-import { listRankedJobs } from "@/lib/match/run-scoring";
+import { listRankedJobs, scoredCount } from "@/lib/match/run-scoring";
 import { getAnswers } from "@/lib/questions/repo";
 
 export const dynamic = "force-dynamic";
@@ -43,20 +41,18 @@ export default async function JobsPage({
 }) {
   const { refreshed, failed, scored, scoreFailed, blocked, queued, queueBlocked } =
     await searchParams;
+  const { id: userId } = await requireUser();
   const db = await getDb();
-  const [companies, verdicts, ranked, answers, [scoredCount]] = await Promise.all([
+  const [companies, verdicts, ranked, answers, scoredTotal] = await Promise.all([
     jobCountsByCompany(db),
-    filterCounts(db),
-    listRankedJobs(db),
-    getAnswers(db),
-    db
-      .select({ value: count(jobs.score) })
-      .from(jobs)
-      .where(eq(jobs.filterResult, "pass")),
+    filterCounts(db, userId),
+    listRankedJobs(db, userId),
+    getAnswers(db, userId),
+    scoredCount(db, userId),
   ]);
   const total = companies.reduce((sum, company) => sum + company.jobs, 0);
   const threshold = Number(answers["min_match_score"] ?? 75);
-  const unscored = (verdicts["pass"] ?? 0) - (scoredCount?.value ?? 0);
+  const unscored = (verdicts["pass"] ?? 0) - scoredTotal;
   const usingAi = Boolean(process.env["OPENAI_API_KEY"]);
 
   return (

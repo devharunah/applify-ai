@@ -1,11 +1,11 @@
 import { and, eq } from "drizzle-orm";
 
 import type { Db } from "@/lib/db";
-import { DEFAULT_USER_ID, answers } from "@/lib/db/schema";
+import { answers } from "@/lib/db/schema";
 
 const PAUSED_KEY = "setting:paused";
 
-export async function isPaused(db: Db, userId = DEFAULT_USER_ID): Promise<boolean> {
+export async function isPaused(db: Db, userId: string): Promise<boolean> {
   const rows = await db
     .select({ id: answers.id })
     .from(answers)
@@ -14,7 +14,7 @@ export async function isPaused(db: Db, userId = DEFAULT_USER_ID): Promise<boolea
 }
 
 /** While paused, the worker is handed nothing. A form already being filled is finished. */
-export async function setPaused(db: Db, paused: boolean, userId = DEFAULT_USER_ID): Promise<void> {
+export async function setPaused(db: Db, paused: boolean, userId: string): Promise<void> {
   if (paused) {
     await db
       .insert(answers)

@@ -9,6 +9,7 @@ describe("database schema", () => {
     const db = await createLocalDb();
 
     await db.insert(answers).values({
+      userId: "user-a",
       key: "needs_sponsorship",
       question: "Will you need visa sponsorship?",
       answer: "no",
@@ -18,7 +19,7 @@ describe("database schema", () => {
 
     expect(rows).toHaveLength(1);
     expect(rows[0]?.answer).toBe("no");
-    expect(rows[0]?.userId).toBe("default");
+    expect(rows[0]?.userId).toBe("user-a");
     expect(rows[0]?.source).toBe("questionnaire");
   });
 
@@ -40,8 +41,12 @@ describe("database schema", () => {
       })
       .returning();
 
-    await db.insert(applications).values({ jobId: job?.id ?? "" });
+    await db.insert(applications).values({ userId: "user-a", jobId: job?.id ?? "" });
 
-    await expect(db.insert(applications).values({ jobId: job?.id ?? "" })).rejects.toThrow();
+    await expect(
+      db.insert(applications).values({ userId: "user-a", jobId: job?.id ?? "" }),
+    ).rejects.toThrow();
+    // Someone else may apply to the same job.
+    await db.insert(applications).values({ userId: "user-b", jobId: job?.id ?? "" });
   });
 });

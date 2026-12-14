@@ -9,8 +9,9 @@ export const dynamic = "force-dynamic";
 
 /** Removes one saved answer, so the app stops reusing it. */
 export async function POST(request: Request) {
-  if (!(await userFromRequest(request))) return signInFirst();
+  const viewer = await userFromRequest(request);
+  if (!viewer) return signInFirst();
   const id = (await request.formData()).get("id");
-  if (typeof id === "string" && isUuid(id)) await deleteLaterAnswer(await getDb(), id);
+  if (typeof id === "string" && isUuid(id)) await deleteLaterAnswer(await getDb(), id, viewer.id);
   return NextResponse.redirect(new URL("/settings", request.url), 303);
 }

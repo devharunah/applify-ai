@@ -13,6 +13,9 @@ import { runFilters } from "../run-filters";
 import { clearScores, listRankedJobs, runScoring } from "../run-scoring";
 import { SCORE_SYSTEM_PROMPT, scoreJob, scoreJobOffline } from "../score";
 
+/** The made-up signed-in person these tests act as. */
+const USER = "user-a";
+
 const profile = parseResumeOffline(
   readFileSync("fixtures/sample-resume.txt", "utf8"),
   new Date("2026-12-14"),
@@ -122,21 +125,32 @@ describe("runScoring", () => {
     const db = await createLocalDb();
     await seedCompanies(db, FIXTURE_COMPANIES);
     await ingestAll(db, fetcher);
-    await saveQuestionnaire(db, {
-      work_countries: "Kenya, Uganda",
-      work_mode: "Any",
-      target_roles: roles.join(", "),
+    await saveQuestionnaire(
+      db,
+      {
+        work_countries: "Kenya, Uganda",
+        work_mode: "Any",
+        target_roles: roles.join(", "),
+      },
+      USER,
+    );
+
+    expect(await runScoring(db, null, 10, USER)).toMatchObject({
+      scored: 0,
+      blocked: "no_profile",
     });
 
-    expect(await runScoring(db, null, 10)).toMatchObject({ scored: 0, blocked: "no_profile" });
+    await saveResume(
+      db,
+      { resumeKey: "resumes/x.pdf", resumeFilename: "x.pdf", data: profile },
+      USER,
+    );
+    await runFilters(db, USER);
 
-    await saveResume(db, { resumeKey: "resumes/x.pdf", resumeFilename: "x.pdf", data: profile });
-    await runFilters(db);
+    expect(await runScoring(db, null, 2, USER)).toEqual({ scored: 2, failed: 0, remaining: 2 });
+    expect(await runScoring(db, null, 10, USER)).toEqual({ scored: 2, failed: 0, remaining: 0 });
 
-    expect(await runScoring(db, null, 2)).toEqual({ scored: 2, failed: 0, remaining: 2 });
-    expect(await runScoring(db, null, 10)).toEqual({ scored: 2, failed: 0, remaining: 0 });
-
-    const ranked = await listRankedJobs(db);
+    const ranked = await listRankedJobs(db, USER);
     expect(ranked).toHaveLength(4);
     expect(ranked.map((job) => job.score)).toEqual(
       [...ranked.map((job) => job.score)].sort((a, b) => (b ?? 0) - (a ?? 0)),
@@ -144,24 +158,32 @@ describe("runScoring", () => {
     expect(ranked[0]?.score).toBeGreaterThanOrEqual(80);
     expect(ranked.every((job) => job.title.includes("Engineer"))).toBe(true);
 
-    await clearScores(db);
-    expect(await listRankedJobs(db)).toHaveLength(0);
+    await clearScores(db, USER);
+    expect(await listRankedJobs(db, USER)).toHaveLength(0);
   });
 
   it("counts a failed AI call and leaves that job for the next run", async () => {
     const db = await createLocalDb();
     await seedCompanies(db, FIXTURE_COMPANIES);
     await ingestAll(db, fetcher);
-    await saveQuestionnaire(db, { work_countries: "Kenya", target_roles: "Backend Engineer" });
-    await saveResume(db, { resumeKey: "resumes/x.pdf", resumeFilename: "x.pdf", data: profile });
-    await runFilters(db);
+    await saveQuestionnaire(
+      db,
+      { work_countries: "Kenya", target_roles: "Backend Engineer" },
+      USER,
+    );
+    await saveResume(
+      db,
+      { resumeKey: "resumes/x.pdf", resumeFilename: "x.pdf", data: profile },
+      USER,
+    );
+    await runFilters(db, USER);
 
     const broken: AiClient = {
       async structured() {
         throw new Error("rate limited");
       },
     };
-    const summary = await runScoring(db, broken, 10);
+    const summary = await runScoring(db, broken, 10, USER);
 
     expect(summary.scored).toBe(0);
     expect(summary.failed).toBeGreaterThan(0);

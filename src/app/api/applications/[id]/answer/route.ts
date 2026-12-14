@@ -9,7 +9,8 @@ export const dynamic = "force-dynamic";
 
 /** Receives the user's answers to a parked application's open questions. */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  if (!(await userFromRequest(request))) return signInFirst();
+  const viewer = await userFromRequest(request);
+  if (!viewer) return signInFirst();
   const { id } = await params;
   if (!isUuid(id)) return new Response("Not found", { status: 404 });
 
@@ -19,7 +20,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (key.startsWith("answer:") && typeof value === "string") given[key.slice(7)] = value;
   }
 
-  const outcome = await answerParked(await getDb(), id, given);
+  const outcome = await answerParked(await getDb(), id, given, viewer.id);
 
   const url = new URL(`/applications/${id}`, request.url);
   if (outcome.ok) url.searchParams.set("requeued", String(outcome.requeued));

@@ -1,4 +1,5 @@
 import { Card, Notice, PageHeader, buttonClass, inputClass } from "@/components/ui";
+import { requireUser } from "@/lib/auth/current-user";
 import { getDb } from "@/lib/db";
 import { QUESTIONS, QUESTION_GROUPS, type Question } from "@/lib/questions/definitions";
 import { getAnswers } from "@/lib/questions/repo";
@@ -59,7 +60,8 @@ export default async function QuestionsPage({
   searchParams: Promise<{ saved?: string; missing?: string }>;
 }) {
   const { saved, missing } = await searchParams;
-  const answers = await getAnswers(await getDb());
+  const { id: userId } = await requireUser();
+  const answers = await getAnswers(await getDb(), userId);
   const missingKeys = new Set(missing?.split(",") ?? []);
   const firstVisit = Object.keys(answers).length === 0;
 

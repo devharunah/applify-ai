@@ -8,6 +8,7 @@ import { account, rateLimit, session, user, verification } from "@/lib/db/schema
 import { sendEmail } from "@/lib/email/send";
 import { requireEnv } from "@/lib/env";
 
+import { claimUnownedData } from "./claim";
 import { hashPassword, verifyPassword } from "./password";
 import { mayRegister, signupPolicyFromEnv } from "./signup-policy";
 
@@ -77,6 +78,10 @@ function buildAuth(db: Db) {
                 message: "This email is not on the list of people who may use this app.",
               });
             }
+          },
+          // The first account takes over anything saved before sign-in existed.
+          after: async (created) => {
+            await claimUnownedData(db, created.id);
           },
         },
       },

@@ -9,9 +9,10 @@ export const dynamic = "force-dynamic";
 
 /** Puts a parked or failed application back in the queue. */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  if (!(await userFromRequest(request))) return signInFirst();
+  const viewer = await userFromRequest(request);
+  if (!viewer) return signInFirst();
   const { id } = await params;
-  if (!isUuid(id) || !(await retryApplication(await getDb(), id)))
+  if (!isUuid(id) || !(await retryApplication(await getDb(), id, viewer.id)))
     return new Response("Not found", { status: 404 });
 
   const url = new URL(`/applications/${id}`, request.url);

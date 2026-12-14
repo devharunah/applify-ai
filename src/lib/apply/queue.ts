@@ -1,14 +1,8 @@
-import { and, count, desc, eq, gte, inArray, lt, notInArray, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, lt, min, notInArray, sql } from "drizzle-orm";
 
 import type { AiClient } from "@/lib/ai";
 import type { Db } from "@/lib/db";
-import {
-  DEFAULT_USER_ID,
-  applicationAnswers,
-  applications,
-  companies,
-  jobs,
-} from "@/lib/db/schema";
+import { applicationAnswers, applications, companies, jobMatches, jobs } from "@/lib/db/schema";
 import type { FeedFetcher, Platform } from "@/lib/jobs/types";
 import { getProfile } from "@/lib/profile/repo";
 import { getAnswers } from "@/lib/questions/repo";
@@ -60,22 +54,30 @@ function trustedFormUrl(platform: Platform, applyUrl: string): string | null {
 
 export type QueueBlock = "no_profile" | "questionnaire_incomplete";
 
-/** Puts every job that qualifies, and has no application yet, in the queue. */
-export async function enqueueQualifying(db: Db): Promise<{ queued: number; blocked?: QueueBlock }> {
-  if (!(await getProfile(db))) return { queued: 0, blocked: "no_profile" };
+/** Puts every job that qualifies for this person, and has no application of theirs yet, in their queue. */
+export async function enqueueQualifying(
+  db: Db,
+  userId: string,
+): Promise<{ queued: number; blocked?: QueueBlock }> {
+  if (!(await getProfile(db, userId))) return { queued: 0, blocked: "no_profile" };
 
-  const answers = await getAnswers(db);
+  const answers = await getAnswers(db, userId);
   if (!isQuestionnaireComplete(answers)) return { queued: 0, blocked: "questionnaire_incomplete" };
 
   const threshold = Number(answers["min_match_score"] ?? 75);
-  const already = db.select({ id: applications.jobId }).from(applications);
+  const already = db
+    .select({ id: applications.jobId })
+    .from(applications)
+    .where(eq(applications.userId, userId));
   const qualifying = await db
     .select({ id: jobs.id })
-    .from(jobs)
+    .from(jobMatches)
+    .innerJoin(jobs, eq(jobs.id, jobMatches.jobId))
     .where(
       and(
-        eq(jobs.filterResult, "pass"),
-        gte(jobs.score, threshold),
+        eq(jobMatches.userId, userId),
+        eq(jobMatches.filterResult, "pass"),
+        gte(jobMatches.score, threshold),
         inArray(jobs.platform, SUPPORTED_PLATFORMS),
         notInArray(jobs.id, already),
       ),
@@ -85,7 +87,7 @@ export async function enqueueQualifying(db: Db): Promise<{ queued: number; block
 
   const inserted = await db
     .insert(applications)
-    .values(qualifying.map((job) => ({ jobId: job.id })))
+    .values(qualifying.map((job) => ({ userId, jobId: job.id })))
     .onConflictDoNothing()
     .returning({ id: applications.id });
 
@@ -98,12 +100,14 @@ const startOfDay = (now: Date) =>
 /** A worker that died mid-form leaves a row "filling". After this long it goes back in the queue. */
 const STALE_FILLING_MS = 15 * 60 * 1000;
 
-export async function sentToday(db: Db, now: Date): Promise<number> {
+/** How many forms this person has had filled (or being filled) since midnight UTC. */
+export async function sentToday(db: Db, now: Date, userId: string): Promise<number> {
   const [row] = await db
     .select({ value: count() })
     .from(applications)
     .where(
       and(
+        eq(applications.userId, userId),
         inArray(applications.status, ["dry_run", "submitted", "filling"]),
         gte(applications.updatedAt, startOfDay(now)),
       ),
@@ -111,7 +115,7 @@ export async function sentToday(db: Db, now: Date): Promise<number> {
   return row?.value ?? 0;
 }
 
-async function claimNext(db: Db, now: Date) {
+async function requeueAbandoned(db: Db, now: Date) {
   await db
     .update(applications)
     .set({ status: "queued", updatedAt: now })
@@ -121,7 +125,20 @@ async function claimNext(db: Db, now: Date) {
         lt(applications.updatedAt, new Date(now.getTime() - STALE_FILLING_MS)),
       ),
     );
+}
 
+/** People with something queued, longest-waiting first, so nobody's queue starves another's. */
+async function peopleWaiting(db: Db): Promise<string[]> {
+  const rows = await db
+    .select({ userId: applications.userId, since: min(applications.updatedAt) })
+    .from(applications)
+    .where(eq(applications.status, "queued"))
+    .groupBy(applications.userId)
+    .orderBy(asc(min(applications.updatedAt)));
+  return rows.map((row) => row.userId);
+}
+
+async function claimNext(db: Db, now: Date, userId: string) {
   const [next] = await db
     .select({
       id: applications.id,
@@ -138,8 +155,12 @@ async function claimNext(db: Db, now: Date) {
     .from(applications)
     .innerJoin(jobs, eq(jobs.id, applications.jobId))
     .innerJoin(companies, eq(companies.id, jobs.companyId))
-    .where(eq(applications.status, "queued"))
-    .orderBy(desc(jobs.score), applications.createdAt)
+    .leftJoin(
+      jobMatches,
+      and(eq(jobMatches.jobId, applications.jobId), eq(jobMatches.userId, applications.userId)),
+    )
+    .where(and(eq(applications.userId, userId), eq(applications.status, "queued")))
+    .orderBy(desc(jobMatches.score), applications.createdAt)
     .limit(1);
 
   if (!next) return null;
@@ -206,9 +227,13 @@ export type NextJob =
       submit: boolean;
     };
 
+type Idle = Extract<NextJob, { kind: "idle" }>["reason"];
+
 /**
- * Hands the worker its next form, fully planned. Jobs that turn out to need the user (a risky
- * question, a missing consent) are parked here, before any browser opens, and the next one is tried.
+ * Hands the worker its next form, fully planned. People take turns: whoever has waited
+ * longest goes first, and someone paused, over their daily limit or without a resume is
+ * skipped rather than blocking everyone else. Jobs that turn out to need their owner (a risky
+ * question, a missing consent) are parked here, before any browser opens.
  */
 export async function prepareNext(
   db: Db,
@@ -216,18 +241,37 @@ export async function prepareNext(
   fetcher: FeedFetcher,
   now = new Date(),
 ): Promise<NextJob> {
-  const stored = await getProfile(db);
+  await requeueAbandoned(db, now);
+
+  let reason: Idle = "empty";
+  for (const userId of await peopleWaiting(db)) {
+    const next = await prepareFor(db, ai, fetcher, now, userId);
+    if (next.kind === "job") return next;
+    // Say why the queue is stuck for the first person, if not simply empty.
+    if (reason === "empty") reason = next.reason;
+  }
+  return { kind: "idle", reason };
+}
+
+async function prepareFor(
+  db: Db,
+  ai: AiClient | null,
+  fetcher: FeedFetcher,
+  now: Date,
+  userId: string,
+): Promise<NextJob> {
+  const stored = await getProfile(db, userId);
   if (!stored?.resumeKey) return { kind: "idle", reason: "no_profile" };
 
-  if (await isPaused(db)) return { kind: "idle", reason: "paused" };
+  if (await isPaused(db, userId)) return { kind: "idle", reason: "paused" };
 
-  const answers = await getAnswers(db);
+  const answers = await getAnswers(db, userId);
   const limit = Number(answers["daily_limit"] ?? 15);
 
   for (;;) {
-    if ((await sentToday(db, now)) >= limit) return { kind: "idle", reason: "daily_limit" };
+    if ((await sentToday(db, now, userId)) >= limit) return { kind: "idle", reason: "daily_limit" };
 
-    const next = await claimNext(db, now);
+    const next = await claimNext(db, now, userId);
     if (!next) return { kind: "idle", reason: "empty" };
 
     const pageUrl = trustedFormUrl(next.platform, next.applyUrl);
@@ -320,6 +364,7 @@ export async function planFromPage(
   const [held] = await db
     .select({
       id: applications.id,
+      userId: applications.userId,
       jobId: jobs.id,
       title: jobs.title,
       location: jobs.location,
@@ -330,12 +375,18 @@ export async function planFromPage(
     .innerJoin(jobs, eq(jobs.id, applications.jobId))
     .innerJoin(companies, eq(companies.id, jobs.companyId))
     .where(and(eq(applications.id, applicationId), eq(applications.status, "filling")));
-  const stored = await getProfile(db);
-  if (!held || !stored) return { kind: "refused" };
+  if (!held) return { kind: "refused" };
+  // The plan is built from the profile of the person who owns this application, nobody else's.
+  const stored = await getProfile(db, held.userId);
+  if (!stored) return { kind: "refused" };
 
   const plan = await planApplication(
     fields,
-    { profile: stored.data, answers: await getAnswers(db), job: { ...held, id: held.jobId } },
+    {
+      profile: stored.data,
+      answers: await getAnswers(db, held.userId),
+      job: { ...held, id: held.jobId },
+    },
     ai,
   );
   await saveAnswerLog(db, held.id, plan);
@@ -363,14 +414,14 @@ export async function recordResult(
   now = new Date(),
 ): Promise<boolean> {
   const [held] = await db
-    .select({ id: applications.id })
+    .select({ id: applications.id, userId: applications.userId })
     .from(applications)
     .where(and(eq(applications.id, result.applicationId), eq(applications.status, "filling")));
   if (!held) return false;
 
   let screenshotKey: string | null = null;
   if (result.screenshot && result.screenshot.byteLength > 0) {
-    screenshotKey = `screenshots/${held.id}.png`;
+    screenshotKey = `screenshots/${held.userId}/${held.id}.png`;
     await store.put(screenshotKey, result.screenshot, "image/png");
   }
 
@@ -395,10 +446,20 @@ export async function recordResult(
   return true;
 }
 
-export async function statusCounts(
-  db: Db,
-  userId = DEFAULT_USER_ID,
-): Promise<Record<string, number>> {
+/**
+ * Where the resume for an application the worker is filling right now is stored. Nothing for
+ * any other application, so the worker can only ever fetch the file it is about to attach.
+ */
+export async function resumeKeyForFilling(db: Db, applicationId: string): Promise<string | null> {
+  const [held] = await db
+    .select({ userId: applications.userId })
+    .from(applications)
+    .where(and(eq(applications.id, applicationId), eq(applications.status, "filling")));
+  if (!held) return null;
+  return (await getProfile(db, held.userId))?.resumeKey ?? null;
+}
+
+export async function statusCounts(db: Db, userId: string): Promise<Record<string, number>> {
   const rows = await db
     .select({ status: applications.status, value: sql<number>`count(*)::int` })
     .from(applications)

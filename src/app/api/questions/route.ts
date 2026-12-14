@@ -9,7 +9,8 @@ import { validateQuestionnaire } from "@/lib/questions/validate";
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
-  if (!(await userFromRequest(request))) return signInFirst();
+  const viewer = await userFromRequest(request);
+  if (!viewer) return signInFirst();
   const form = await request.formData();
   const input: Record<string, string> = {};
   for (const [key, value] of form.entries()) {
@@ -20,9 +21,9 @@ export async function POST(request: Request) {
 
   // Save what is valid either way, so nothing typed is lost; then report what is missing.
   const db = await getDb();
-  await saveQuestionnaire(db, answers);
+  await saveQuestionnaire(db, answers, viewer.id);
   // New answers can change which jobs qualify.
-  await runFilters(db);
+  await runFilters(db, viewer.id);
 
   const url = new URL("/questions", request.url);
   const problems = Object.keys(errors);

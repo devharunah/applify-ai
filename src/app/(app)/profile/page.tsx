@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { Card, Notice, PageHeader, buttonClass, inputClass } from "@/components/ui";
+import { requireUser } from "@/lib/auth/current-user";
 import { getDb } from "@/lib/db";
 import { getProfile } from "@/lib/profile/repo";
 import { SENIORITY_LEVELS } from "@/lib/profile/schema";
@@ -54,7 +55,8 @@ export default async function ProfilePage({
   searchParams: Promise<{ saved?: string; uploaded?: string }>;
 }) {
   const { saved, uploaded } = await searchParams;
-  const current = await getProfile(await getDb());
+  const { id: userId } = await requireUser();
+  const current = await getProfile(await getDb(), userId);
 
   if (!current) {
     return (
