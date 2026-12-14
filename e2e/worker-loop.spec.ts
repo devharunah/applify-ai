@@ -102,6 +102,48 @@ test("queued jobs are filled in dry-run, one by one, until the queue is empty", 
   await expect(page.getByText(/Queued 0 job\(s\)/)).toBeVisible();
 });
 
+test("a parked question is answered once in the dashboard and the job goes back in the queue", async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  // Widen the search so the San Francisco job qualifies. Its form asks about security clearance.
+  await page.goto("/questions");
+  await page.locator('[name="preferred_locations"]').fill("San Francisco");
+  await page.locator('[name="min_match_score"]').fill("30");
+  await page.getByRole("button", { name: "Save answers" }).click();
+  await expect(page.getByText("Answers saved.")).toBeVisible();
+
+  await page.goto("/jobs");
+  await page.getByRole("button", { name: "Score jobs" }).click();
+  await page.getByRole("button", { name: "Queue matches" }).click();
+  await expect(page.getByText(/Queued 1 job\(s\)/)).toBeVisible();
+
+  // The worker gets nothing to fill: the job is parked before any browser page opens.
+  const context = await browser.newContext();
+  expect(await processOne(createWorkerApi(baseURL ?? "", TOKEN), context)).toEqual({
+    kind: "idle",
+    reason: "empty",
+  });
+  expect(context.pages()).toHaveLength(0);
+  await context.close();
+
+  await page.goto("/applications?status=parked");
+  await expect(page.locator('[data-status="parked"]')).toHaveText("1");
+  // The first question it would not guess: the job's location names no country.
+  await expect(page.getByText(/“Are you legally authorized to work in the country/)).toBeVisible();
+  await page.getByRole("link", { name: "Software Engineer", exact: true }).click();
+
+  await page.getByLabel(/Are you legally authorized to work/).selectOption("No");
+  await page.getByLabel("Do you hold an active security clearance?").selectOption("No");
+  await page.getByRole("button", { name: "Save and requeue" }).click();
+  await expect(page.getByText(/1 application\(s\) went back in the queue/)).toBeVisible();
+
+  await page.goto("/applications");
+  await expect(page.locator('[data-status="parked"]')).toHaveText("0");
+  await expect(page.locator('[data-status="queued"]')).toHaveText("1");
+});
+
 test("the pause between applications stays within a quarter of the setting", () => {
   expect(spacingMs(90, 0)).toBe(67_500);
   expect(spacingMs(90, 1)).toBe(112_500);

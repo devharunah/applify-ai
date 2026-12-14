@@ -65,5 +65,11 @@ export interface PlanContext {
   profile: Profile;
   /** The answer bank: questionnaire answers plus answers given later to parked questions. */
   answers: Record<string, string>;
-  job: { title: string; companyName: string; location: string | null; description: string };
+  job: {
+    id?: string;
+    title: string;
+    companyName: string;
+    location: string | null;
+    description: string;
+  };
 }

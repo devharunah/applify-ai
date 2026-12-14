@@ -53,3 +53,38 @@ export async function saveQuestionnaire(
       ),
     );
 }
+
+/** Saves an answer the user gave to a question a form asked. It is reused on every later form that asks the same thing. */
+export async function saveLaterAnswer(
+  db: Db,
+  key: string,
+  question: string,
+  answer: string,
+  userId = DEFAULT_USER_ID,
+): Promise<void> {
+  await db
+    .insert(answers)
+    .values({ userId, key, question, answer, source: "later" })
+    .onConflictDoUpdate({
+      target: [answers.userId, answers.key],
+      set: { answer, question, updatedAt: new Date() },
+    });
+}
+
+export async function listLaterAnswers(db: Db, userId = DEFAULT_USER_ID) {
+  return db
+    .select()
+    .from(answers)
+    .where(and(eq(answers.userId, userId), eq(answers.source, "later")))
+    .orderBy(answers.question);
+}
+
+export async function deleteLaterAnswer(
+  db: Db,
+  id: string,
+  userId = DEFAULT_USER_ID,
+): Promise<void> {
+  await db
+    .delete(answers)
+    .where(and(eq(answers.id, id), eq(answers.userId, userId), eq(answers.source, "later")));
+}

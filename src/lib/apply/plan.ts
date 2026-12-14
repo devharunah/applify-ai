@@ -26,9 +26,9 @@ Rules, in order of importance:
 4. Write in the first person, plain and specific. No flattery, no buzzwords. Two to five sentences unless the question asks for less.
 5. Return one entry for every question id you were given.`;
 
-/** An answer the user gave earlier to this exact question beats every rule. */
+/** An answer the user gave earlier to this exact question, for questions no rule could settle. */
 function fromLaterAnswers(field: FormField, context: PlanContext): Decision | null {
-  const saved = context.answers[laterAnswerKey(field.label)];
+  const saved = context.answers[laterAnswerKey(field.label, context.job.id)];
   if (!saved) return null;
 
   if ((field.options?.length ?? 0) > 0) {
@@ -62,7 +62,9 @@ export async function planApplication(
   };
 
   for (const field of fields) {
-    const decision = fromLaterAnswers(field, context) ?? applyRules(field, context);
+    // Rules that know the answer go first. The user's later answers fill the gaps the rules leave.
+    const ruled = applyRules(field, context);
+    const decision = ruled?.kind === "answer" ? ruled : (fromLaterAnswers(field, context) ?? ruled);
 
     if (decision?.kind === "answer") {
       planned.push({

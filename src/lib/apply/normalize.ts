@@ -7,8 +7,23 @@ export const norm = (text: string) =>
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
 
-/** The answer-bank key for a question the user answered later. Same question, same key. */
-export const laterAnswerKey = (label: string) => `q:${norm(label).slice(0, 200)}`;
+/**
+ * True when a question's answer depends on the job it is asked for ("...in the country in which
+ * this job is located"). Such an answer is kept for that one job and never reused for another.
+ */
+export const isJobSpecific = (label: string) =>
+  /\bthis (job|role|position|location|country|office|vacancy|opportunity)\b|\bthe (job|role|position) (is|will be) (located|based)\b/.test(
+    norm(label),
+  );
+
+/**
+ * The answer-bank key for a question the user answered later. Same question, same key, unless
+ * the question is about one particular job.
+ */
+export const laterAnswerKey = (label: string, jobId?: string) =>
+  isJobSpecific(label)
+    ? `q:${jobId ?? "unknown"}:${norm(label).slice(0, 200)}`
+    : `q:${norm(label).slice(0, 200)}`;
 
 const DECLINE =
   /prefer not|decline|do not wish|don t wish|not wish to|rather not|choose not|not to (say|answer|disclose|identify|specify)|not specified|no answer/;

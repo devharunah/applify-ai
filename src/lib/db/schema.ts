@@ -130,6 +130,9 @@ export const applicationAnswers = pgTable("application_answers", {
     .references(() => applications.id, { onDelete: "cascade" }),
   question: text("question").notNull(),
   fieldType: text("field_type").notNull(),
+  /** Whether the form insists on an answer, and the choices it offers, so a parked question can be asked properly later. */
+  required: boolean("required").notNull().default(false),
+  options: jsonb("options").$type<string[]>(),
   classification: fieldClassEnum("classification").notNull(),
   answer: text("answer"),
   /** Where the answer came from: `profile`, `answers`, `ai`, or `none` when parked. */
