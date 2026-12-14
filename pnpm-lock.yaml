@@ -90,6 +90,9 @@ importers:
       jiti:
         specifier: ^2.7.0
         version: 2.7.0
+      playwright:
+        specifier: ^1.63.0
+        version: 1.63.0
       tailwindcss:
         specifier: ^4
         version: 4.3.3

@@ -1,6 +1,14 @@
 import type { Profile } from "@/lib/profile/schema";
 
-export type FieldType = "text" | "textarea" | "select" | "multiselect" | "checkbox" | "file";
+/** `autocomplete` is a type-ahead box: text is typed, then a suggestion must be picked. */
+export type FieldType =
+  | "text"
+  | "textarea"
+  | "select"
+  | "multiselect"
+  | "checkbox"
+  | "file"
+  | "autocomplete";
 
 /** One question on an application form, in the shape every job site is converted to. */
 export interface FormField {
