@@ -22,6 +22,9 @@ export default defineConfig({
     // No connection string here on purpose: the tests run on a throwaway embedded Postgres.
     env: {
       DATABASE_URL: "",
+      // Blank on purpose: a real key or switch in .env.local must never reach the tests.
+      OPENAI_API_KEY: "",
+      ALLOW_REAL_SUBMIT: "",
       ALLOW_LOCAL_DB: "true",
       LOCAL_DB_DIR: "local-data/pglite-e2e",
       LOCAL_FILES_DIR: "local-data/files-e2e",
