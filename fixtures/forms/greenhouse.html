@@ -20,7 +20,7 @@ input[type=text],input[type=tel]{width:100%;padding:.5rem;box-sizing:border-box}
 </form>
 <script>
 window.__submitted = false;
-document.getElementById("application-form").addEventListener("submit", (event) => { event.preventDefault(); window.__submitted = true; });
+document.getElementById("application-form").addEventListener("submit", (event) => { event.preventDefault(); window.__submitted = true; window.__submitCount = (window.__submitCount || 0) + 1; if (!window.__silent) document.body.insertAdjacentHTML("beforeend", "<p>Thank you for applying.</p>"); });
 for (const field of document.querySelectorAll(".field.select")) {
   const input = field.querySelector("input"), menu = field.querySelector(".select__menu"), shown = field.querySelector(".select__single-value");
   const narrow = () => { for (const option of menu.children) option.hidden = !option.textContent.toLowerCase().includes(input.value.toLowerCase()); };

@@ -5,7 +5,7 @@ export interface WorkerApi {
   resume(): Promise<Uint8Array>;
   report(result: {
     applicationId: string;
-    outcome: "filled" | "parked" | "failed";
+    outcome: "filled" | "submitted" | "parked" | "failed";
     parkReason?: string;
     detail?: string;
     screenshot?: Uint8Array;
