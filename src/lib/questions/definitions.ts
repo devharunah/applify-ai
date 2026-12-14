@@ -43,7 +43,7 @@ export const QUESTIONS: Question[] = [
     group: "Location",
     label: "Cities or countries you want to work in",
     type: "text",
-    hint: "Leave empty for anywhere.",
+    hint: "Optional. An office job must name one of these or a country you can work in.",
   },
   {
     key: "work_mode",

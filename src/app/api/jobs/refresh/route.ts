@@ -4,6 +4,7 @@ import { getDb } from "@/lib/db";
 import { getFeedSetup } from "@/lib/jobs/feeds";
 import { ingestAll } from "@/lib/jobs/ingest";
 import { seedCompanies } from "@/lib/jobs/repo";
+import { runFilters } from "@/lib/match/run-filters";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -15,6 +16,7 @@ export async function POST(request: Request) {
 
   await seedCompanies(db, companies);
   const summary = await ingestAll(db, fetcher);
+  await runFilters(db);
 
   const url = new URL("/jobs", request.url);
   url.searchParams.set("refreshed", String(summary.jobs));
