@@ -48,7 +48,6 @@ test("queued jobs are filled in dry-run, one by one, until the queue is empty", 
   // Set up: resume, answers, jobs, scores.
   await page.goto("/resume");
   await page.getByLabel("Resume file").setInputFiles("fixtures/sample-resume.pdf");
-  await page.getByRole("button", { name: /resume$/ }).click();
   await expect(page).toHaveURL(/\/profile/);
 
   await page.goto("/questions");

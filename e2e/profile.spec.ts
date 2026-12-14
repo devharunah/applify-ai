@@ -5,7 +5,6 @@ test.describe.configure({ mode: "serial" });
 test("shows what was read from the resume and keeps edits after reload", async ({ page }) => {
   await page.goto("/resume");
   await page.getByLabel("Resume file").setInputFiles("fixtures/sample-resume.pdf");
-  await page.getByRole("button", { name: /resume$/ }).click();
 
   await expect(page).toHaveURL(/\/profile\?uploaded=1/);
   await expect(page.getByLabel("Full name")).toHaveValue("Jordan Avery");

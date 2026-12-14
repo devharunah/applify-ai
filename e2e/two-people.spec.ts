@@ -21,7 +21,6 @@ test("each person sees only their own resume and questions", async ({ page, brow
   // The signed-in test person uploads a resume.
   await page.goto("/resume");
   await page.getByLabel("Resume file").setInputFiles("fixtures/sample-resume.pdf");
-  await page.getByRole("button", { name: /resume$/ }).click();
   await expect(page).toHaveURL(/\/profile\?uploaded=1/);
 
   const sam = await signUpSomeoneElse(browser);
@@ -35,7 +34,6 @@ test("each person sees only their own resume and questions", async ({ page, brow
   // Sam uploading his own resume does not replace the first person's.
   await sam.page.goto("/resume");
   await sam.page.getByLabel("Resume file").setInputFiles("fixtures/sample-resume.docx");
-  await sam.page.getByRole("button", { name: /resume$/ }).click();
   await expect(sam.page).toHaveURL(/\/profile\?uploaded=1/);
 
   await page.goto("/resume");

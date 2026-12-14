@@ -3,7 +3,8 @@ import { type Profile, profileSchema } from "@/lib/profile/schema";
 
 import { parseResumeOffline } from "./offline";
 
-export type ParseMethod = "ai" | "offline";
+/** `ai_failed`: an OpenAI key is set but the call failed, so basic rules read the resume instead. */
+export type ParseMethod = "ai" | "offline" | "ai_failed";
 
 export interface ParsedResume {
   profile: Profile;
@@ -26,13 +27,18 @@ const MAX_RESUME_CHARS = 30_000;
 export async function parseResume(text: string, ai: AiClient | null): Promise<ParsedResume> {
   if (!ai) return { profile: parseResumeOffline(text), method: "offline" };
 
-  const profile = await ai.structured({
-    model: "smart",
-    name: "resume_profile",
-    system: RESUME_SYSTEM_PROMPT,
-    user: `Resume text:\n\n${text.slice(0, MAX_RESUME_CHARS)}`,
-    schema: profileSchema,
-  });
-
-  return { profile, method: "ai" };
+  try {
+    const profile = await ai.structured({
+      model: "smart",
+      name: "resume_profile",
+      system: RESUME_SYSTEM_PROMPT,
+      user: `Resume text:\n\n${text.slice(0, MAX_RESUME_CHARS)}`,
+      schema: profileSchema,
+    });
+    return { profile, method: "ai" };
+  } catch (error) {
+    // A wrong model name, an outage or a timeout must not lose the upload: the file was fine.
+    console.error("AI resume reading failed", error instanceof Error ? error.message : error);
+    return { profile: parseResumeOffline(text), method: "ai_failed" };
+  }
 }

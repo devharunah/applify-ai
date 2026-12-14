@@ -47,6 +47,22 @@ describe("parseResume", () => {
 
     expect(sent.length).toBeLessThan(31_000);
   });
+
+  it("falls back to basic rules when the AI call fails, and says so", async () => {
+    const ai: AiClient = {
+      async structured() {
+        throw new Error("404 The model `gpt-5` does not exist or you do not have access to it.");
+      },
+    };
+    const error = jest.spyOn(console, "error").mockImplementation(() => {});
+
+    const result = await parseResume("Jordan Avery\njordan.avery@example.com", ai);
+
+    expect(result.method).toBe("ai_failed");
+    expect(result.profile.fullName).toBe("Jordan Avery");
+    expect(error).toHaveBeenCalled();
+    error.mockRestore();
+  });
 });
 
 describe("the profile schema as an OpenAI strict schema", () => {

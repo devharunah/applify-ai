@@ -42,7 +42,6 @@ test("the filters from the questionnaire sort the jobs", async ({ page }) => {
 test("scoring ranks the jobs that passed, best first, with a reason for each", async ({ page }) => {
   await page.goto("/resume");
   await page.getByLabel("Resume file").setInputFiles("fixtures/sample-resume.pdf");
-  await page.getByRole("button", { name: /resume$/ }).click();
   await expect(page).toHaveURL(/\/profile/);
 
   await page.goto("/jobs");

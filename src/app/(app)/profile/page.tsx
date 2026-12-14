@@ -96,6 +96,12 @@ export default async function ProfilePage({
           Read with basic rules because no OpenAI key is set, so check it carefully.
         </Notice>
       ) : null}
+      {current.parseMethod === "ai_failed" ? (
+        <Notice tone="warn">
+          The AI could not be reached, so basic rules read your resume. Check it carefully, or
+          upload it again later for a fuller reading.
+        </Notice>
+      ) : null}
       {!current.confirmedAt ? (
         <Notice tone="neutral">Not confirmed yet. Save to confirm.</Notice>
       ) : null}
