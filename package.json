@@ -14,7 +14,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "node --experimental-vm-modules --no-warnings node_modules/jest/bin/jest.js",
     "test:watch": "pnpm test --watch",
-    "e2e": "playwright test",
+    "e2e": "node scripts/clean-e2e.mjs && playwright test",
     "verify": "pnpm lint && pnpm typecheck && pnpm test && pnpm e2e",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
@@ -24,7 +24,10 @@
     "worker": "tsx --env-file-if-exists=.env.local worker/index.ts"
   },
   "pnpm": {
-    "onlyBuiltDependencies": ["@biomejs/biome", "unrs-resolver"]
+    "onlyBuiltDependencies": [
+      "@biomejs/biome",
+      "unrs-resolver"
+    ]
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.3",
