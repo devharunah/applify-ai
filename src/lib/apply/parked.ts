@@ -7,6 +7,8 @@ import { saveLaterAnswer } from "@/lib/questions/repo";
 import { isJobSpecific, laterAnswerKey, norm } from "./normalize";
 import type { ParkReason } from "./types";
 
+const NO_RETRY: ParkReason = "submit_unconfirmed";
+
 /** Parked for a reason the user settles by answering a question. */
 const ANSWERABLE: ParkReason[] = ["risky_question", "no_matching_option", "needs_ai"];
 
@@ -112,7 +114,7 @@ export async function retryApplication(
   userId = DEFAULT_USER_ID,
 ): Promise<boolean> {
   const [application] = await db
-    .select({ id: applications.id })
+    .select({ id: applications.id, parkReason: applications.parkReason })
     .from(applications)
     .where(
       and(
@@ -121,7 +123,8 @@ export async function retryApplication(
         inArray(applications.status, ["parked", "failed"]),
       ),
     );
-  if (!application) return false;
+  // Submit may already have gone through. Trying again could send a second application.
+  if (!application || application.parkReason === NO_RETRY) return false;
 
   await requeue(db, [application.id]);
   return true;

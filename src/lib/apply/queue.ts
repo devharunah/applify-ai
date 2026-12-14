@@ -13,6 +13,7 @@ import type { FeedFetcher, Platform } from "@/lib/jobs/types";
 import { getProfile } from "@/lib/profile/repo";
 import { getAnswers } from "@/lib/questions/repo";
 import { isQuestionnaireComplete } from "@/lib/questions/validate";
+import { isPaused, realSubmitEnabled } from "@/lib/settings";
 import type { FileStore } from "@/lib/storage/types";
 
 import { greenhouseFormUrl, greenhouseQuestionsUrl, parseGreenhouseQuestions } from "./greenhouse";
@@ -168,7 +169,7 @@ async function finish(
 }
 
 export type NextJob =
-  | { kind: "idle"; reason: "empty" | "daily_limit" | "no_profile" }
+  | { kind: "idle"; reason: "empty" | "daily_limit" | "no_profile" | "paused" }
   | {
       kind: "job";
       applicationId: string;
@@ -178,6 +179,8 @@ export type NextJob =
       companyName: string;
       fields: PlannedField[];
       resumeFilename: string;
+      /** True only when the server was started with ALLOW_REAL_SUBMIT=true. */
+      submit: boolean;
     };
 
 /**
@@ -192,6 +195,8 @@ export async function prepareNext(
 ): Promise<NextJob> {
   const stored = await getProfile(db);
   if (!stored?.resumeKey) return { kind: "idle", reason: "no_profile" };
+
+  if (await isPaused(db)) return { kind: "idle", reason: "paused" };
 
   const answers = await getAnswers(db);
   const limit = Number(answers["daily_limit"] ?? 15);
@@ -253,13 +258,14 @@ export async function prepareNext(
       companyName: next.companyName,
       fields: plan.fields,
       resumeFilename: stored.resumeFilename ?? "resume.pdf",
+      submit: realSubmitEnabled(),
     };
   }
 }
 
 export interface WorkerResult {
   applicationId: string;
-  outcome: "filled" | "parked" | "failed";
+  outcome: "filled" | "submitted" | "parked" | "failed";
   parkReason?: string;
   detail?: string;
   screenshot?: Uint8Array;
@@ -285,14 +291,19 @@ export async function recordResult(
   }
 
   // "filled" means every answer is on the form and submit was not pressed: a dry run.
+  // "submitted" is only believed when this server allows real submission.
+  if (result.outcome === "submitted" && !realSubmitEnabled()) return false;
+  const done = result.outcome === "filled" || result.outcome === "submitted";
   const status = result.outcome === "filled" ? "dry_run" : result.outcome;
+
   await db
     .update(applications)
     .set({
       status,
-      parkReason: result.outcome === "filled" ? null : (result.parkReason ?? result.detail ?? null),
+      parkReason: done ? null : (result.parkReason ?? result.detail ?? null),
       parkQuestion: result.outcome === "parked" ? (result.detail ?? null) : null,
       screenshotKey,
+      submittedAt: result.outcome === "submitted" ? now : null,
       updatedAt: now,
     })
     .where(eq(applications.id, held.id));

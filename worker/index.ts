@@ -1,6 +1,8 @@
 // The application worker. Run it on a laptop next to the web app:
 //   pnpm worker
-// It fills forms in dry-run: answers go on the page, a screenshot is saved, submit is never pressed.
+// By default it fills forms in dry-run: answers go on the page, a screenshot is saved, and
+// submit is not pressed. Submit is pressed only when ALLOW_REAL_SUBMIT=true is set for this
+// worker AND for the web app.
 import { chromium } from "playwright";
 
 import { requireEnv } from "@/lib/env";
@@ -16,12 +18,20 @@ async function main() {
     requireEnv("WORKER_TOKEN"),
   );
   const spacing = Number(process.env["WORKER_SPACING_SECONDS"] || 90);
+  const allowSubmit = process.env["ALLOW_REAL_SUBMIT"] === "true";
+  log(
+    allowSubmit
+      ? "REAL SUBMISSION is allowed by this worker. Forms are sent if the web app allows it too."
+      : "Dry-run: nothing will be submitted.",
+  );
   const browser = await chromium.launch({ headless: process.env["WORKER_HEADED"] !== "true" });
 
   try {
     for (;;) {
       const context = await browser.newContext();
-      const outcome = await processOne(api, context).finally(() => context.close());
+      const outcome = await processOne(api, context, { allowSubmit }).finally(() =>
+        context.close(),
+      );
 
       if (outcome.kind === "idle") {
         log(`Nothing more to do (${outcome.reason}).`);

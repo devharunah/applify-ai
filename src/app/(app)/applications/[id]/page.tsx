@@ -58,7 +58,8 @@ export default async function ApplicationPage({
   const canAnswer = application.status === "parked" && isAnswerable(application.parkReason);
   const open = canAnswer ? await openQuestions(db, id) : [];
   const canRetry =
-    application.status === "failed" || (application.status === "parked" && !canAnswer);
+    application.parkReason !== "submit_unconfirmed" &&
+    (application.status === "failed" || (application.status === "parked" && !canAnswer));
 
   return (
     <>

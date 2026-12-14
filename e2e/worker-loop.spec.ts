@@ -144,6 +144,46 @@ test("a parked question is answered once in the dashboard and the job goes back 
   await expect(page.locator('[data-status="queued"]')).toHaveText("1");
 });
 
+test("settings: pause stops the worker, and delete-my-data removes everything", async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  await page.goto("/settings");
+  await expect(page.getByTestId("submit-mode")).toContainText("submit is never pressed");
+  await expect(page.getByTestId("later-answers")).toContainText(
+    "Do you hold an active security clearance?",
+  );
+
+  await page.getByRole("button", { name: "Pause applying" }).click();
+  await expect(page.getByText("Paused", { exact: true })).toBeVisible();
+  const context = await browser.newContext();
+  expect(await processOne(createWorkerApi(baseURL ?? "", TOKEN), context)).toEqual({
+    kind: "idle",
+    reason: "paused",
+  });
+  await context.close();
+  await page.getByRole("button", { name: "Resume applying" }).click();
+  await expect(page.getByText("Running", { exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: "Delete everything" }).click();
+  await expect(page.getByText("Type DELETE in capitals to confirm.")).toBeVisible();
+  await page.getByLabel("Type DELETE to confirm").fill("DELETE");
+  await page.getByRole("button", { name: "Delete everything" }).click();
+  await expect(page.getByText("Everything about you has been deleted.")).toBeVisible();
+
+  await page.goto("/applications");
+  await expect(page.getByText(/Nothing here yet/)).toBeVisible();
+  expect((await page.request.get("/api/resume")).status()).toBe(404);
+  expect(
+    (
+      await page.request.get("/api/worker/resume", {
+        headers: { authorization: `Bearer ${TOKEN}` },
+      })
+    ).status(),
+  ).toBe(404);
+});
+
 test("the pause between applications stays within a quarter of the setting", () => {
   expect(spacingMs(90, 0)).toBe(67_500);
   expect(spacingMs(90, 1)).toBe(112_500);

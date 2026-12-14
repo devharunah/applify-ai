@@ -1,7 +1,7 @@
 import type { Route } from "next";
 import Link from "next/link";
 
-import { Badge, Card, PageHeader } from "@/components/ui";
+import { Badge, Card, Notice, PageHeader } from "@/components/ui";
 import { statusCounts } from "@/lib/apply/queue";
 import {
   type ApplicationStatus,
@@ -10,6 +10,7 @@ import {
   reasonText,
 } from "@/lib/apply/repo";
 import { getDb } from "@/lib/db";
+import { isPaused, realSubmitEnabled } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 
@@ -40,7 +41,11 @@ export default async function ApplicationsPage({
   const { status } = await searchParams;
   const filter = isStatus(status) ? status : undefined;
   const db = await getDb();
-  const [counts, rows] = await Promise.all([statusCounts(db), listApplications(db, filter)]);
+  const [counts, rows, paused] = await Promise.all([
+    statusCounts(db),
+    listApplications(db, filter),
+    isPaused(db),
+  ]);
   const total = Object.values(counts).reduce((sum, value) => sum + value, 0);
 
   return (
@@ -49,6 +54,13 @@ export default async function ApplicationsPage({
         title="Applications"
         lead="Every job the app has taken on, and exactly what happened to it."
       />
+
+      {paused ? <Notice tone="warn">Applying is paused. Resume it in Settings.</Notice> : null}
+      {realSubmitEnabled() ? (
+        <Notice tone="danger">Real submission is ON: forms are sent to employers.</Notice>
+      ) : (
+        <Notice tone="neutral">Dry-run: forms are filled and photographed, never sent.</Notice>
+      )}
 
       <div
         className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6"

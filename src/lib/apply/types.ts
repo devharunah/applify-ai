@@ -40,7 +40,9 @@ export type ParkReason =
   | "captcha"
   | "login_wall"
   | "unexpected_page"
-  | "unsupported_form";
+  | "unsupported_form"
+  | "submit_unconfirmed"
+  | "form_rejected";
 
 export const PARK_REASON_LABELS: Record<ParkReason, string> = {
   risky_question: "A legal or factual question the app will not guess",
@@ -51,6 +53,9 @@ export const PARK_REASON_LABELS: Record<ParkReason, string> = {
   login_wall: "The page asked for a login",
   unexpected_page: "The page did not look like an application form",
   unsupported_form: "The form has a field type the app cannot fill yet",
+  submit_unconfirmed:
+    "Submit was pressed but no confirmation appeared. Check with the employer before applying again",
+  form_rejected: "The form refused the application and showed an error",
 };
 
 export interface FillPlan {

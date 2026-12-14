@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 const resultSchema = z.object({
   applicationId: z.uuid(),
-  outcome: z.enum(["filled", "parked", "failed"]),
+  outcome: z.enum(["filled", "submitted", "parked", "failed"]),
   parkReason: z.string().max(100).optional(),
   detail: z.string().max(1000).optional(),
 });

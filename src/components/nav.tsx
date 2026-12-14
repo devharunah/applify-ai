@@ -7,6 +7,7 @@ const items: { href: Route; label: string }[] = [
   { href: "/questions", label: "Questions" },
   { href: "/jobs", label: "Jobs" },
   { href: "/applications", label: "Applications" },
+  { href: "/settings", label: "Settings" },
 ];
 
 export function Nav() {

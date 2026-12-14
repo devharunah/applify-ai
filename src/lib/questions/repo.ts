@@ -1,4 +1,4 @@
-import { and, eq, notInArray } from "drizzle-orm";
+import { and, eq, like, notInArray } from "drizzle-orm";
 
 import { DEFAULT_USER_ID, type Db } from "@/lib/db";
 import { answers } from "@/lib/db/schema";
@@ -75,7 +75,7 @@ export async function listLaterAnswers(db: Db, userId = DEFAULT_USER_ID) {
   return db
     .select()
     .from(answers)
-    .where(and(eq(answers.userId, userId), eq(answers.source, "later")))
+    .where(and(eq(answers.userId, userId), eq(answers.source, "later"), like(answers.key, "q:%")))
     .orderBy(answers.question);
 }
 

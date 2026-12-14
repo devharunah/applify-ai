@@ -6,19 +6,31 @@ import type { BrowserContext, Page } from "playwright";
 
 import type { NextJob } from "@/lib/apply/queue";
 
-import { fillGreenhouseForm } from "./adapters/greenhouse";
+import { fillGreenhouseForm, submitGreenhouseForm } from "./adapters/greenhouse";
 import type { WorkerApi } from "./api";
 import { ParkError } from "./errors";
 
 export type RunOutcome =
   | { kind: "idle"; reason: string }
-  | { kind: "done"; outcome: "filled" | "parked" | "failed"; title: string };
+  | { kind: "done"; outcome: "filled" | "submitted" | "parked" | "failed"; title: string };
 
 type Job = Extract<NextJob, { kind: "job" }>;
 
 const FILLERS: Record<string, (page: Page, job: Job, resumePath: string) => Promise<unknown>> = {
   greenhouse: (page, job, resumePath) => fillGreenhouseForm(page, job.fields, resumePath),
 };
+
+const SUBMITTERS: Record<string, (page: Page) => Promise<void>> = {
+  greenhouse: submitGreenhouseForm,
+};
+
+export interface RunOptions {
+  /**
+   * The worker's own switch for real submission (ALLOW_REAL_SUBMIT=true in its environment).
+   * Submit is pressed only when this AND the web app's switch are both on.
+   */
+  allowSubmit: boolean;
+}
 
 const safeName = (name: string) => name.replace(/[^\w.-]+/g, "_").slice(-80) || "resume.pdf";
 
@@ -34,7 +46,11 @@ async function screenshot(page: Page): Promise<Uint8Array | undefined> {
  * Takes one job from the queue and fills its form. Every path ends in a report to the web app,
  * so no application is left in limbo. Nothing here submits a form.
  */
-export async function processOne(api: WorkerApi, context: BrowserContext): Promise<RunOutcome> {
+export async function processOne(
+  api: WorkerApi,
+  context: BrowserContext,
+  options: RunOptions = { allowSubmit: false },
+): Promise<RunOutcome> {
   const job = await api.next();
   if (job.kind === "idle") return job;
 
@@ -53,13 +69,18 @@ export async function processOne(api: WorkerApi, context: BrowserContext): Promi
     await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => undefined);
     await fill(page, job, resumePath);
 
+    // The filled form is photographed before anything is sent.
     const image = await screenshot(page);
+    const submit = options.allowSubmit && job.submit ? SUBMITTERS[job.platform] : undefined;
+    if (submit) await submit(page);
+
+    const outcome = submit ? "submitted" : "filled";
     await api.report({
       applicationId: job.applicationId,
-      outcome: "filled",
+      outcome,
       ...(image ? { screenshot: image } : {}),
     });
-    return { kind: "done", outcome: "filled", title: job.title };
+    return { kind: "done", outcome, title: job.title };
   } catch (error) {
     const image = await screenshot(page);
     const parked = error instanceof ParkError;

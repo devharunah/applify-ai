@@ -124,3 +124,42 @@ export async function fillGreenhouseForm(
 
   return result;
 }
+
+const CONFIRMATION =
+  /thank you for applying|application (has been|was) (submitted|received)|we(?:'|’)ve received your application|thanks for applying/i;
+
+/**
+ * Presses submit and waits for the site to confirm. Only ever called when real submission is
+ * switched on in both the web app and the worker. It presses once and never retries: a second
+ * press could send a second application.
+ */
+export async function submitGreenhouseForm(page: Page): Promise<void> {
+  await checkGreenhousePage(page);
+  await page.locator('form button[type="submit"]').first().click();
+
+  const confirmed = await Promise.race([
+    page
+      .getByText(CONFIRMATION)
+      .first()
+      .waitFor({ timeout: 30_000 })
+      .then(() => true),
+    page.waitForURL(/confirmation/i, { timeout: 30_000 }).then(() => true),
+  ]).catch(() => false);
+  if (confirmed) return;
+
+  const challenge = page.locator(
+    'iframe[src*="recaptcha"][src*="bframe"]:visible, iframe[src*="hcaptcha"][src*="challenge"]:visible, iframe[src*="challenges.cloudflare.com"]:visible',
+  );
+  if ((await challenge.count()) > 0)
+    throw new ParkError("captcha", "The page showed a CAPTCHA challenge after submit was pressed.");
+
+  const rejected = page.locator(
+    '[aria-invalid="true"]:visible, [role="alert"]:visible, .error:visible, .helper-text--error:visible',
+  );
+  if ((await rejected.count()) > 0) {
+    const message = ((await rejected.first().textContent()) ?? "").trim().slice(0, 200);
+    throw new ParkError("form_rejected", message || "The form showed an error.");
+  }
+
+  throw new ParkError("submit_unconfirmed", "No confirmation appeared within 30 seconds.");
+}
