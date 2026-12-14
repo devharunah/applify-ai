@@ -1,15 +1,12 @@
 import { and, eq, like, notInArray } from "drizzle-orm";
 
-import { DEFAULT_USER_ID, type Db } from "@/lib/db";
+import type { Db } from "@/lib/db";
 import { answers } from "@/lib/db/schema";
 
 import { QUESTIONS } from "./definitions";
 
 /** Every saved answer, questionnaire and later ones alike, by key. */
-export async function getAnswers(
-  db: Db,
-  userId = DEFAULT_USER_ID,
-): Promise<Record<string, string>> {
+export async function getAnswers(db: Db, userId: string): Promise<Record<string, string>> {
   const rows = await db.select().from(answers).where(eq(answers.userId, userId));
   return Object.fromEntries(rows.map((row) => [row.key, row.answer]));
 }
@@ -18,7 +15,7 @@ export async function getAnswers(
 export async function saveQuestionnaire(
   db: Db,
   values: Record<string, string>,
-  userId = DEFAULT_USER_ID,
+  userId: string,
 ): Promise<void> {
   const now = new Date();
   const keys = Object.keys(values);
@@ -60,7 +57,7 @@ export async function saveLaterAnswer(
   key: string,
   question: string,
   answer: string,
-  userId = DEFAULT_USER_ID,
+  userId: string,
 ): Promise<void> {
   await db
     .insert(answers)
@@ -71,7 +68,7 @@ export async function saveLaterAnswer(
     });
 }
 
-export async function listLaterAnswers(db: Db, userId = DEFAULT_USER_ID) {
+export async function listLaterAnswers(db: Db, userId: string) {
   return db
     .select()
     .from(answers)
@@ -79,11 +76,7 @@ export async function listLaterAnswers(db: Db, userId = DEFAULT_USER_ID) {
     .orderBy(answers.question);
 }
 
-export async function deleteLaterAnswer(
-  db: Db,
-  id: string,
-  userId = DEFAULT_USER_ID,
-): Promise<void> {
+export async function deleteLaterAnswer(db: Db, id: string, userId: string): Promise<void> {
   await db
     .delete(answers)
     .where(and(eq(answers.id, id), eq(answers.userId, userId), eq(answers.source, "later")));

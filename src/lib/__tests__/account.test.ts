@@ -7,6 +7,7 @@ import {
   answers,
   applicationAnswers,
   applications,
+  jobMatches,
   jobs,
   profile as profileTable,
 } from "@/lib/db/schema";
@@ -21,6 +22,9 @@ import { saveQuestionnaire } from "@/lib/questions/repo";
 import { parseResumeOffline } from "@/lib/resume/offline";
 import { isPaused, realSubmitEnabled, setPaused } from "@/lib/settings";
 import type { FileStore, StoredFile } from "@/lib/storage/types";
+
+/** The made-up signed-in person these tests act as. */
+const USER = "user-a";
 
 const profile = parseResumeOffline(
   readFileSync("fixtures/sample-resume.txt", "utf8"),
@@ -58,23 +62,31 @@ async function setUp() {
   const store = memoryStore();
   await seedCompanies(db, FIXTURE_COMPANIES);
   await ingestAll(db, fetcher);
-  await saveQuestionnaire(db, {
-    work_countries: "Kenya, Uganda",
-    needs_sponsorship: "no",
-    work_mode: "Any",
-    target_roles: "Software Engineer, Backend Engineer",
-    notice_period: "One month",
-    over_18: "yes",
-    consent_privacy_notices: "yes",
-    excluded_companies: "Example Lever Co, Example Ashby Co",
-    daily_limit: "15",
-    min_match_score: "0",
-  });
+  await saveQuestionnaire(
+    db,
+    {
+      work_countries: "Kenya, Uganda",
+      needs_sponsorship: "no",
+      work_mode: "Any",
+      target_roles: "Software Engineer, Backend Engineer",
+      notice_period: "One month",
+      over_18: "yes",
+      consent_privacy_notices: "yes",
+      excluded_companies: "Example Lever Co, Example Ashby Co",
+      daily_limit: "15",
+      min_match_score: "0",
+    },
+    USER,
+  );
   await store.put("resumes/x.pdf", png, "application/pdf");
-  await saveResume(db, { resumeKey: "resumes/x.pdf", resumeFilename: "x.pdf", data: profile });
-  await runFilters(db);
-  await runScoring(db, null, 100);
-  await enqueueQualifying(db);
+  await saveResume(
+    db,
+    { resumeKey: "resumes/x.pdf", resumeFilename: "x.pdf", data: profile },
+    USER,
+  );
+  await runFilters(db, USER);
+  await runScoring(db, null, 100, USER);
+  await enqueueQualifying(db, USER);
   return { db, store };
 }
 
@@ -82,22 +94,22 @@ describe("pause", () => {
   it("hands the worker nothing while paused, and carries on after", async () => {
     const { db } = await setUp();
 
-    await setPaused(db, true);
-    await setPaused(db, true);
-    expect(await isPaused(db)).toBe(true);
+    await setPaused(db, true, USER);
+    await setPaused(db, true, USER);
+    expect(await isPaused(db, USER)).toBe(true);
     expect(await prepareNext(db, null, fetcher, now)).toEqual({ kind: "idle", reason: "paused" });
 
-    await setPaused(db, false);
-    expect(await isPaused(db)).toBe(false);
+    await setPaused(db, false, USER);
+    expect(await isPaused(db, USER)).toBe(false);
     expect((await prepareNext(db, null, fetcher, now)).kind).toBe("job");
   });
 
   it("survives the questionnaire being saved again", async () => {
     const { db } = await setUp();
-    await setPaused(db, true);
-    await saveQuestionnaire(db, { work_countries: "Kenya" });
+    await setPaused(db, true, USER);
+    await saveQuestionnaire(db, { work_countries: "Kenya" }, USER);
 
-    expect(await isPaused(db)).toBe(true);
+    expect(await isPaused(db, USER)).toBe(true);
   });
 });
 
@@ -139,11 +151,11 @@ describe("deleteAllUserData", () => {
       { applicationId: next.applicationId, outcome: "filled", screenshot: png },
       now,
     );
-    await setPaused(db, true);
+    await setPaused(db, true, USER);
     expect(store.files.size).toBe(2);
     const jobCount = await db.$count(jobs);
 
-    const result = await deleteAllUserData(db, store);
+    const result = await deleteAllUserData(db, store, USER);
 
     expect(result.files).toBe(2);
     expect(store.files.size).toBe(0);
@@ -152,13 +164,11 @@ describe("deleteAllUserData", () => {
     expect(await db.$count(applications)).toBe(0);
     expect(await db.$count(applicationAnswers)).toBe(0);
     expect(await db.$count(jobs)).toBe(jobCount);
-    expect(
-      (await db.select().from(jobs)).every((job) => job.score === null && job.scoreReason === null),
-    ).toBe(true);
+    expect(await db.$count(jobMatches)).toBe(0);
   });
 
   it("is safe to run when there is nothing to delete", async () => {
-    expect(await deleteAllUserData(await createLocalDb(), memoryStore())).toEqual({
+    expect(await deleteAllUserData(await createLocalDb(), memoryStore(), USER)).toEqual({
       files: 0,
       applications: 0,
     });

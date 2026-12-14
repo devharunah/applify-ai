@@ -64,7 +64,7 @@ export async function processOne(
 
   try {
     const resumePath = join(folder, safeName(job.resumeFilename));
-    await writeFile(resumePath, await api.resume());
+    await writeFile(resumePath, await api.resume(job.applicationId));
 
     const adapter = ADAPTERS[job.platform];
     if (!adapter)

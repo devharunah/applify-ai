@@ -13,9 +13,10 @@ const AI_BATCH = 40;
 const OFFLINE_BATCH = 5000;
 
 export async function POST(request: Request) {
-  if (!(await userFromRequest(request))) return signInFirst();
+  const viewer = await userFromRequest(request);
+  if (!viewer) return signInFirst();
   const ai = await getAi();
-  const summary = await runScoring(await getDb(), ai, ai ? AI_BATCH : OFFLINE_BATCH);
+  const summary = await runScoring(await getDb(), ai, ai ? AI_BATCH : OFFLINE_BATCH, viewer.id);
 
   const url = new URL("/jobs", request.url);
   if (summary.blocked) url.searchParams.set("blocked", summary.blocked);

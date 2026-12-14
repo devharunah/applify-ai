@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 
-import { DEFAULT_USER_ID, type Db } from "@/lib/db";
+import type { Db } from "@/lib/db";
 import { profile } from "@/lib/db/schema";
 
 import { type Profile, emptyProfile, profileSchema } from "./schema";
@@ -14,7 +14,7 @@ export interface StoredProfile {
   updatedAt: Date;
 }
 
-export async function getProfile(db: Db, userId = DEFAULT_USER_ID): Promise<StoredProfile | null> {
+export async function getProfile(db: Db, userId: string): Promise<StoredProfile | null> {
   const [row] = await db.select().from(profile).where(eq(profile.userId, userId)).limit(1);
   if (!row) return null;
 
@@ -34,7 +34,7 @@ export async function getProfile(db: Db, userId = DEFAULT_USER_ID): Promise<Stor
 export async function saveResume(
   db: Db,
   input: { resumeKey: string; resumeFilename: string; data?: Profile; parseMethod?: string },
-  userId = DEFAULT_USER_ID,
+  userId: string,
 ): Promise<void> {
   const data = input.data ?? emptyProfile();
   const parseMethod = input.parseMethod ?? "none";
@@ -66,7 +66,7 @@ export async function saveProfileData(
   db: Db,
   data: Profile,
   options: { confirm: boolean },
-  userId = DEFAULT_USER_ID,
+  userId: string,
 ): Promise<void> {
   const now = new Date();
 

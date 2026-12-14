@@ -87,11 +87,13 @@ A simple local web page with four views: profile and questionnaire, submitted ap
 
 | Table | Contents |
 |---|---|
-| `profile` | Structured resume data, path to the original file |
-| `answers` | Question pattern → answer, source (questionnaire or added later) |
+| `user`, `session`, `account`, `verification`, `rate_limit` | Better Auth: people, their sessions and password hashes |
+| `profile` | Structured resume data, path to the original file. One per person |
+| `answers` | Question pattern → answer, source (questionnaire or added later). Per person |
 | `companies` | Platform and board name for each company to watch |
-| `jobs` | Normalised job postings, match score and reason |
-| `applications` | Job, status (submitted / parked / failed / dry-run), timestamp, park reason |
+| `jobs` | Normalised job postings. Shared: they are public |
+| `job_matches` | Per person and job: filter verdict, match score and reason |
+| `applications` | Person, job, status (submitted / parked / failed / dry-run), timestamp, park reason |
 | `application_answers` | Every question and the answer given, per application |
 
 ## 4. Suggested tools
@@ -107,7 +109,7 @@ A simple local web page with four views: profile and questionnaire, submitted ap
 | Worker hosting | A laptop for phases 3 and 4; Cloudflare Browser Rendering (Playwright) with Queues afterwards — **to verify** | Not yet tested: time limits, resume file upload, and whether career pages show more CAPTCHAs to a data-centre browser |
 | AI | OpenAI API through the `openai` TypeScript package, with structured outputs | Parsing, scoring, classification, drafting |
 | Application agent | A separate Node worker using Playwright | Form filling takes minutes and needs a full browser, which does not suit short-lived Next.js server functions. Same repo, same language |
-| Queue | An `applications` row with a status column, polled by the worker | Enough for one user; no extra service |
+| Queue | An `applications` row with a status column, polled by the worker. People take turns; each has their own pause and daily limit | Enough for a small group; no extra service |
 | Quality | Biome, ESLint, Jest, Playwright tests, GitHub Actions (`pnpm verify`) | All in the template |
 
 **Claude Code harness.** The template's `.claude/` folder has 9 subagents, 15 slash commands, 10 skills and session hooks. Use `/plan` at the start of each phase, `/tdd` for the parser, matcher and field classifier, `/e2e` for the screens, the security-reviewer subagent for anything touching personal data, and `/verify` before every push.

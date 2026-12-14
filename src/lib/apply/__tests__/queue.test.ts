@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 
 import type { Db } from "@/lib/db";
 import { createLocalDb } from "@/lib/db/local";
-import { applicationAnswers, applications, jobs } from "@/lib/db/schema";
+import { applicationAnswers, applications, jobs, profile as profileTable } from "@/lib/db/schema";
 import { FIXTURE_COMPANIES } from "@/lib/jobs/companies";
 import { ingestAll } from "@/lib/jobs/ingest";
 import { seedCompanies } from "@/lib/jobs/repo";
@@ -17,6 +17,9 @@ import { parseResumeOffline } from "@/lib/resume/offline";
 import type { FileStore, StoredFile } from "@/lib/storage/types";
 
 import { enqueueQualifying, planFromPage, prepareNext, recordResult, statusCounts } from "../queue";
+
+/** The made-up signed-in person these tests act as. */
+const USER = "user-a";
 
 const profile = parseResumeOffline(
   readFileSync("fixtures/sample-resume.txt", "utf8"),
@@ -64,14 +67,18 @@ async function setUp(answers: Record<string, string> = {}): Promise<Db> {
   const db = await createLocalDb();
   await seedCompanies(db, FIXTURE_COMPANIES);
   await ingestAll(db, fetcher);
-  await saveQuestionnaire(db, { ...baseAnswers, ...answers });
-  await saveResume(db, {
-    resumeKey: "resumes/x.pdf",
-    resumeFilename: "Jordan Avery.pdf",
-    data: profile,
-  });
-  await runFilters(db);
-  await runScoring(db, null, 100);
+  await saveQuestionnaire(db, { ...baseAnswers, ...answers }, USER);
+  await saveResume(
+    db,
+    {
+      resumeKey: "resumes/x.pdf",
+      resumeFilename: "Jordan Avery.pdf",
+      data: profile,
+    },
+    USER,
+  );
+  await runFilters(db, USER);
+  await runScoring(db, null, 100, USER);
   return db;
 }
 
@@ -87,17 +94,21 @@ describe("enqueueQualifying", () => {
 
     // At 75 or more: the remote backend role (Greenhouse), the remote payments role (Lever)
     // and the Nairobi full-stack role (Ashby). Ashby's other backend role scores below 75.
-    expect(await enqueueQualifying(db)).toEqual({ queued: 3 });
-    expect(await enqueueQualifying(db)).toEqual({ queued: 0 });
-    expect(await statusCounts(db)).toEqual({ queued: 3 });
+    expect(await enqueueQualifying(db, USER)).toEqual({ queued: 3 });
+    expect(await enqueueQualifying(db, USER)).toEqual({ queued: 0 });
+    expect(await statusCounts(db, USER)).toEqual({ queued: 3 });
   });
 
   it("refuses before the resume and the questions are in", async () => {
     const empty = await createLocalDb();
-    expect(await enqueueQualifying(empty)).toEqual({ queued: 0, blocked: "no_profile" });
+    expect(await enqueueQualifying(empty, USER)).toEqual({ queued: 0, blocked: "no_profile" });
 
-    await saveResume(empty, { resumeKey: "resumes/x.pdf", resumeFilename: "x.pdf", data: profile });
-    expect(await enqueueQualifying(empty)).toEqual({
+    await saveResume(
+      empty,
+      { resumeKey: "resumes/x.pdf", resumeFilename: "x.pdf", data: profile },
+      USER,
+    );
+    expect(await enqueueQualifying(empty, USER)).toEqual({
       queued: 0,
       blocked: "questionnaire_incomplete",
     });
@@ -107,7 +118,7 @@ describe("enqueueQualifying", () => {
 describe("prepareNext", () => {
   it("hands out the best job first, fully planned, and logs every answer", async () => {
     const db = await setUp();
-    await enqueueQualifying(db);
+    await enqueueQualifying(db, USER);
 
     const next = await prepareNext(db, null, fetcher, now);
 
@@ -130,13 +141,13 @@ describe("prepareNext", () => {
       answer: null,
       source: "none",
     });
-    expect(await statusCounts(db)).toMatchObject({ filling: 1 });
+    expect(await statusCounts(db, USER)).toMatchObject({ filling: 1 });
   });
 
   it("parks a job that needs the user and moves straight on to the next", async () => {
     // Without consent to tick the privacy notice, every practice form parks.
     const db = await setUp({ consent_privacy_notices: "no" });
-    await enqueueQualifying(db);
+    await enqueueQualifying(db, USER);
 
     const next = await prepareNext(db, null, fetcher, now);
 
@@ -151,7 +162,7 @@ describe("prepareNext", () => {
 
   it("stops at the daily limit and starts again the next day", async () => {
     const db = await setUp({ daily_limit: "1" });
-    expect((await enqueueQualifying(db)).queued).toBeGreaterThanOrEqual(2);
+    expect((await enqueueQualifying(db, USER)).queued).toBeGreaterThanOrEqual(2);
     const store = memoryStore();
 
     const first = await prepareNext(db, null, fetcher, now);
@@ -169,18 +180,18 @@ describe("prepareNext", () => {
 
   it("marks the job failed when its form can no longer be read", async () => {
     const db = await setUp();
-    await enqueueQualifying(db);
+    await enqueueQualifying(db, USER);
     const closed: FeedFetcher = async () => {
       throw new Error("Feed answered 404");
     };
 
     expect(await prepareNext(db, null, closed, now)).toEqual({ kind: "idle", reason: "empty" });
-    expect(Object.keys(await statusCounts(db))).toEqual(["failed"]);
+    expect(Object.keys(await statusCounts(db, USER))).toEqual(["failed"]);
   });
 
   it("puts a form abandoned mid-fill back in the queue after fifteen minutes", async () => {
     const db = await setUp({ target_roles: "Backend Engineer" });
-    await enqueueQualifying(db);
+    await enqueueQualifying(db, USER);
 
     const first = await prepareNext(db, null, fetcher, now);
     expect(first.kind).toBe("job");
@@ -195,8 +206,19 @@ describe("prepareNext", () => {
     ).toBe(true);
   });
 
-  it("does nothing without a resume", async () => {
+  it("says the queue is empty when nobody has anything queued", async () => {
     expect(await prepareNext(await createLocalDb(), null, fetcher, now)).toEqual({
+      kind: "idle",
+      reason: "empty",
+    });
+  });
+
+  it("does nothing for someone whose resume is gone", async () => {
+    const db = await setUp();
+    await enqueueQualifying(db, USER);
+    await db.delete(profileTable).where(eq(profileTable.userId, USER));
+
+    expect(await prepareNext(db, null, fetcher, now)).toEqual({
       kind: "idle",
       reason: "no_profile",
     });
@@ -206,7 +228,7 @@ describe("prepareNext", () => {
 describe("recordResult", () => {
   it("records a dry run with its screenshot, and never calls it submitted", async () => {
     const db = await setUp();
-    await enqueueQualifying(db);
+    await enqueueQualifying(db, USER);
     const store = memoryStore();
     const next = await prepareNext(db, null, fetcher, now);
     if (next.kind !== "job") throw new Error("expected a job");
@@ -227,15 +249,17 @@ describe("recordResult", () => {
       .where(eq(applications.id, next.applicationId));
     expect(row).toMatchObject({
       status: "dry_run",
-      screenshotKey: `screenshots/${next.applicationId}.png`,
+      screenshotKey: `screenshots/${USER}/${next.applicationId}.png`,
       submittedAt: null,
     });
-    expect(store.files.get(`screenshots/${next.applicationId}.png`)?.contentType).toBe("image/png");
+    expect(store.files.get(`screenshots/${USER}/${next.applicationId}.png`)?.contentType).toBe(
+      "image/png",
+    );
   });
 
   it("records a parking from the page, such as a CAPTCHA", async () => {
     const db = await setUp();
-    await enqueueQualifying(db);
+    await enqueueQualifying(db, USER);
     const next = await prepareNext(db, null, fetcher, now);
     if (next.kind !== "job") throw new Error("expected a job");
 
@@ -264,7 +288,7 @@ describe("recordResult", () => {
 
   it("ignores a report about an application the worker does not hold", async () => {
     const db = await setUp();
-    await enqueueQualifying(db);
+    await enqueueQualifying(db, USER);
     const [queued] = await db.select().from(applications);
 
     expect(
@@ -276,7 +300,7 @@ describe("recordResult", () => {
       ),
     ).toBe(false);
     expect(await db.$count(jobs)).toBeGreaterThan(0);
-    expect((await statusCounts(db))["dry_run"]).toBeUndefined();
+    expect((await statusCounts(db, USER))["dry_run"]).toBeUndefined();
   });
 });
 
@@ -295,7 +319,7 @@ describe("sites with no published question list", () => {
 
   async function claimLever() {
     const db = await setUp({ target_roles: "Payments", excluded_companies: "Example Ashby Co" });
-    expect(await enqueueQualifying(db)).toEqual({ queued: 1 });
+    expect(await enqueueQualifying(db, USER)).toEqual({ queued: 1 });
     const next = await prepareNext(db, null, fetcher, now);
     if (next.kind !== "job") throw new Error("expected a job");
     return { db, next };
@@ -318,10 +342,10 @@ describe("sites with no published question list", () => {
       .update(jobs)
       .set({ applyUrl: "https://evil.example.net/apply" })
       .where(eq(jobs.platform, "lever"));
-    await enqueueQualifying(db);
+    await enqueueQualifying(db, USER);
 
     expect(await prepareNext(db, null, fetcher, now)).toEqual({ kind: "idle", reason: "empty" });
-    expect(await statusCounts(db)).toEqual({ parked: 1 });
+    expect(await statusCounts(db, USER)).toEqual({ parked: 1 });
   });
 
   it("plans the questions the worker read, and logs them", async () => {

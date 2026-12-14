@@ -9,6 +9,7 @@ import {
   listApplications,
   reasonText,
 } from "@/lib/apply/repo";
+import { requireUser } from "@/lib/auth/current-user";
 import { getDb } from "@/lib/db";
 import { isPaused, realSubmitEnabled } from "@/lib/settings";
 
@@ -40,11 +41,12 @@ export default async function ApplicationsPage({
 }: { searchParams: Promise<{ status?: string }> }) {
   const { status } = await searchParams;
   const filter = isStatus(status) ? status : undefined;
+  const { id: userId } = await requireUser();
   const db = await getDb();
   const [counts, rows, paused] = await Promise.all([
-    statusCounts(db),
-    listApplications(db, filter),
-    isPaused(db),
+    statusCounts(db, userId),
+    listApplications(db, filter, userId),
+    isPaused(db, userId),
   ]);
   const total = Object.values(counts).reduce((sum, value) => sum + value, 0);
 

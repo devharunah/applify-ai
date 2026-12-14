@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { eq } from "drizzle-orm";
 
 import { createLocalDb } from "@/lib/db/local";
-import { applications, jobs } from "@/lib/db/schema";
+import { applications, jobMatches, jobs } from "@/lib/db/schema";
 
 import { FIXTURE_COMPANIES } from "../companies";
 import { ingestAll } from "../ingest";
@@ -40,9 +40,12 @@ describe("ingestAll", () => {
     await seedCompanies(db, FIXTURE_COMPANIES);
     await ingestAll(db, fixtureFetcher);
 
-    await db.update(jobs).set({ score: 88 }).where(eq(jobs.externalId, "1001"));
+    const [kept] = await db.select().from(jobs).where(eq(jobs.externalId, "1001"));
+    await db
+      .insert(jobMatches)
+      .values({ userId: "user-a", jobId: kept?.id ?? "", filterResult: "pass", score: 88 });
     const [nurse] = await db.select().from(jobs).where(eq(jobs.externalId, "1002"));
-    await db.insert(applications).values({ jobId: nurse?.id ?? "" });
+    await db.insert(applications).values({ userId: "user-a", jobId: nurse?.id ?? "" });
 
     // The Greenhouse board now lists only job 1001: 1002 and 1003 have closed.
     const shrunk: FeedFetcher = async (url) => {
@@ -56,7 +59,11 @@ describe("ingestAll", () => {
     expect(summary.removed).toBe(1);
     const left = await db.select().from(jobs).where(eq(jobs.platform, "greenhouse"));
     expect(left.map((job) => job.externalId).sort()).toEqual(["1001", "1002"]);
-    expect(left.find((job) => job.externalId === "1001")?.score).toBe(88);
+    const [match] = await db
+      .select()
+      .from(jobMatches)
+      .where(eq(jobMatches.jobId, kept?.id ?? ""));
+    expect(match?.score).toBe(88);
   });
 
   it("carries on when one feed is down and leaves that company's jobs alone", async () => {

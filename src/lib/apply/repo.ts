@@ -1,13 +1,7 @@
 import { and, desc, eq } from "drizzle-orm";
 
 import type { Db } from "@/lib/db";
-import {
-  DEFAULT_USER_ID,
-  applicationAnswers,
-  applications,
-  companies,
-  jobs,
-} from "@/lib/db/schema";
+import { applicationAnswers, applications, companies, jobMatches, jobs } from "@/lib/db/schema";
 
 import { PARK_REASON_LABELS, type ParkReason } from "./types";
 
@@ -36,7 +30,7 @@ const summary = {
   updatedAt: applications.updatedAt,
   title: jobs.title,
   location: jobs.location,
-  score: jobs.score,
+  score: jobMatches.score,
   applyUrl: jobs.applyUrl,
   platform: jobs.platform,
   companyName: companies.name,
@@ -44,14 +38,18 @@ const summary = {
 
 export async function listApplications(
   db: Db,
-  status?: ApplicationStatus,
-  userId = DEFAULT_USER_ID,
+  status: ApplicationStatus | undefined,
+  userId: string,
 ) {
   return db
     .select(summary)
     .from(applications)
     .innerJoin(jobs, eq(jobs.id, applications.jobId))
     .innerJoin(companies, eq(companies.id, jobs.companyId))
+    .leftJoin(
+      jobMatches,
+      and(eq(jobMatches.jobId, applications.jobId), eq(jobMatches.userId, applications.userId)),
+    )
     .where(
       and(eq(applications.userId, userId), status ? eq(applications.status, status) : undefined),
     )
@@ -59,12 +57,16 @@ export async function listApplications(
     .limit(200);
 }
 
-export async function getApplication(db: Db, id: string, userId = DEFAULT_USER_ID) {
+export async function getApplication(db: Db, id: string, userId: string) {
   const [application] = await db
     .select({ ...summary, screenshotKey: applications.screenshotKey })
     .from(applications)
     .innerJoin(jobs, eq(jobs.id, applications.jobId))
     .innerJoin(companies, eq(companies.id, jobs.companyId))
+    .leftJoin(
+      jobMatches,
+      and(eq(jobMatches.jobId, applications.jobId), eq(jobMatches.userId, applications.userId)),
+    )
     .where(and(eq(applications.id, id), eq(applications.userId, userId)));
   if (!application) return null;
 

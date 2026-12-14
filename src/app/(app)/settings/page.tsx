@@ -7,6 +7,7 @@ import {
   inputClass,
   secondaryButtonClass,
 } from "@/components/ui";
+import { requireUser } from "@/lib/auth/current-user";
 import { getDb } from "@/lib/db";
 import { listLaterAnswers } from "@/lib/questions/repo";
 import { isPaused, realSubmitEnabled } from "@/lib/settings";
@@ -17,8 +18,9 @@ export default async function SettingsPage({
   searchParams,
 }: { searchParams: Promise<{ deleted?: string; error?: string }> }) {
   const { deleted, error } = await searchParams;
+  const { id: userId } = await requireUser();
   const db = await getDb();
-  const [paused, saved] = await Promise.all([isPaused(db), listLaterAnswers(db)]);
+  const [paused, saved] = await Promise.all([isPaused(db, userId), listLaterAnswers(db, userId)]);
   const real = realSubmitEnabled();
 
   return (
@@ -108,6 +110,10 @@ export default async function SettingsPage({
           <label className="text-sm text-ink-muted">
             <span className="mb-1.5 block">Type DELETE to confirm</span>
             <input name="confirm" autoComplete="off" className={inputClass} />
+          </label>
+          <label className="flex items-center gap-2 pb-2 text-sm text-ink-muted">
+            <input type="checkbox" name="account" value="yes" />
+            Also delete my account
           </label>
           <button type="submit" className={secondaryButtonClass}>
             Delete everything

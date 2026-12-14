@@ -12,6 +12,7 @@ import {
 } from "@/components/ui";
 import { isAnswerable, openQuestions } from "@/lib/apply/parked";
 import { STATUS_LABELS, getApplication, isUuid, reasonText } from "@/lib/apply/repo";
+import { requireUser } from "@/lib/auth/current-user";
 import { getDb } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -51,8 +52,9 @@ export default async function ApplicationPage({
   const { requeued, error } = await searchParams;
   if (!isUuid(id)) notFound();
 
+  const { id: userId } = await requireUser();
   const db = await getDb();
-  const application = await getApplication(db, id);
+  const application = await getApplication(db, id, userId);
   if (!application) notFound();
 
   const canAnswer = application.status === "parked" && isAnswerable(application.parkReason);

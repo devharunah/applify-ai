@@ -94,7 +94,7 @@ Merging is automatic on green. These are not:
 
 ## 4a. Where each item stands (14 December 2026)
 
-Every item below except 5.3 and 5.5 was merged through its own pull request with CI green.
+Every item below except 5.5 was merged through its own pull request with CI green.
 "Merged" means the code and its tests are in `main`. Several "done when" tests in the tables above
 ask for more than that, and this table says plainly which were not met.
 
@@ -114,7 +114,7 @@ ask for more than that, and this table says plainly which were not met.
 | 4.3 | Merged, switched off | **No real application was sent**, by design: that needs the group's agreement |
 | 5.1 | Merged | Questions were read from 6 real Lever pages without typing. No real form was filled |
 | 5.2 | Merged | Questions were read from 4 of 6 real Ashby pages without typing. No real form was filled |
-| 5.3 | In progress | Sign-in with Better Auth replaced the shared password. Every signed-in person still sees one shared set of data until the next pull request keeps each person's apart |
+| 5.3 | Merged | Better Auth sign-in replaced the shared password, and each person's resume, answers, scores and applications are kept apart. Proven by unit tests with two people in one database and a browser test with two accounts. Not yet tried on the live site |
 | 5.4 | Merged | Rehearsed with the worker's browser hidden; not yet watched with it visible |
 | 5.5 | Not tried | No Cloudflare login. See `07-cloudflare-browser-trial.md` |
 

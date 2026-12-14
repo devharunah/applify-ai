@@ -1,7 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 
 import type { Db } from "@/lib/db";
-import { DEFAULT_USER_ID, applicationAnswers, applications } from "@/lib/db/schema";
+import { applicationAnswers, applications } from "@/lib/db/schema";
 import { saveLaterAnswer } from "@/lib/questions/repo";
 
 import { isJobSpecific, laterAnswerKey, norm } from "./normalize";
@@ -40,7 +40,7 @@ export async function answerParked(
   db: Db,
   applicationId: string,
   given: Record<string, string>,
-  userId = DEFAULT_USER_ID,
+  userId: string,
 ): Promise<AnswerOutcome> {
   const [application] = await db
     .select()
@@ -111,7 +111,7 @@ async function requeue(db: Db, ids: string[]): Promise<void> {
 export async function retryApplication(
   db: Db,
   applicationId: string,
-  userId = DEFAULT_USER_ID,
+  userId: string,
 ): Promise<boolean> {
   const [application] = await db
     .select({ id: applications.id, parkReason: applications.parkReason })

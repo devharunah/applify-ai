@@ -1,4 +1,5 @@
 import { Card, Notice, PageHeader, buttonClass } from "@/components/ui";
+import { requireUser } from "@/lib/auth/current-user";
 import { getDb } from "@/lib/db";
 import { getProfile } from "@/lib/profile/repo";
 
@@ -10,7 +11,8 @@ export default async function ResumePage({
   searchParams: Promise<{ error?: string }>;
 }) {
   const { error } = await searchParams;
-  const current = await getProfile(await getDb());
+  const { id: userId } = await requireUser();
+  const current = await getProfile(await getDb(), userId);
 
   return (
     <>

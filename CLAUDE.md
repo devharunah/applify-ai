@@ -56,6 +56,9 @@ and `docs/05-build-workflow.md` for the work items and the merge-on-green loop.
 - Tests and the demo never open a real job site: they serve `fixtures/forms/` in its place.
 - The worker is only ever sent to a job site's own host. A feed entry pointing elsewhere is parked.
 - An answer about one particular job is never reused for another (`isJobSpecific`).
+- One person never sees or uses another's data. Every read or write of `profile`, `answers`,
+  `applications` or `job_matches` filters by the signed-in person's `userId`; the worker uses the
+  owner of the application it holds. `jobs` and `companies` are the only shared tables.
 - This repository is public. Never commit resumes, screenshots, keys or real personal data.
   Use the made-up sample person in `fixtures/`.
 
