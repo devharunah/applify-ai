@@ -15,7 +15,7 @@ export function Nav() {
     <header className="border-b border-hairline">
       <nav className="mx-auto flex max-w-5xl items-center gap-1 px-6 py-3" aria-label="Main">
         <Link href="/" className="mr-auto text-sm font-semibold text-ink">
-          Auto AI job application
+          Applify AI
         </Link>
         {items.map((item) => (
           <Link

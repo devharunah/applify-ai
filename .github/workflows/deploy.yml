@@ -52,15 +52,24 @@ jobs:
         id: deploy
         if: steps.gate.outputs.skip != 'true'
         run: |
+          # Without pipefail a failed deploy is hidden by `tee` and the job goes green.
+          set -o pipefail
           pnpm cf:build
+          # Names are counted, never printed: this log is public.
+          buckets=$(pnpm exec wrangler r2 bucket list 2>/dev/null | grep 'name:' || true)
+          if ! echo "$buckets" | grep -q 'auto-ai-job-application-files'; then
+            echo "::error::The deploy token cannot see the R2 bucket (it sees $(echo "$buckets" | grep -c 'name:' || true) buckets). Check that CLOUDFLARE_ACCOUNT_ID is the account that owns the bucket and that the token has Workers R2 Storage: Edit."
+            exit 1
+          fi
           pnpm exec opennextjs-cloudflare deploy | tee deploy.log
           url=$(grep -o 'https://[a-zA-Z0-9.-]*\.workers\.dev' deploy.log | head -1)
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "Deployed: $url" >> "$GITHUB_STEP_SUMMARY"
       - name: Smoke test
-        if: steps.gate.outputs.skip != 'true' && steps.deploy.outputs.url != ''
+        if: steps.gate.outputs.skip != 'true'
         env:
           URL: ${{ steps.deploy.outputs.url }}
         run: |
+          if [ -z "$URL" ]; then echo "::error::The deploy printed no workers.dev address."; exit 1; fi
           code=$(curl -s -o /dev/null -w '%{http_code}' --retry 5 --retry-all-errors "$URL/api/health")
           echo "/api/health -> $code"; [ "$code" = 200 ]
