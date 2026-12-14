@@ -1,6 +1,8 @@
 import { Badge, Card, Notice, PageHeader, buttonClass } from "@/components/ui";
 import { getDb } from "@/lib/db";
 import { jobCountsByCompany } from "@/lib/jobs/repo";
+import { FILTER_LABELS, type FilterResult } from "@/lib/match/filters";
+import { filterCounts } from "@/lib/match/run-filters";
 
 export const dynamic = "force-dynamic";
 
@@ -10,7 +12,9 @@ export default async function JobsPage({
   searchParams: Promise<{ refreshed?: string; failed?: string }>;
 }) {
   const { refreshed, failed } = await searchParams;
-  const companies = await jobCountsByCompany(await getDb());
+  const db = await getDb();
+  const companies = await jobCountsByCompany(db);
+  const verdicts = await filterCounts(db);
   const total = companies.reduce((sum, company) => sum + company.jobs, 0);
 
   return (
@@ -42,6 +46,26 @@ export default async function JobsPage({
           </form>
         </div>
       </Card>
+
+      {total > 0 ? (
+        <Card className="mt-4">
+          <h2 className="mb-3 text-base font-medium text-ink">After your filters</h2>
+          <ul className="divide-y divide-hairline" data-testid="filter-counts">
+            {(Object.keys(FILTER_LABELS) as FilterResult[])
+              .filter((key) => verdicts[key])
+              .map((key) => (
+                <li key={key} className="flex items-center justify-between py-2.5 text-sm">
+                  <span className={key === "pass" ? "text-success" : "text-ink-muted"}>
+                    {FILTER_LABELS[key]}
+                  </span>
+                  <span className="font-mono text-ink-subtle" data-filter={key}>
+                    {verdicts[key]}
+                  </span>
+                </li>
+              ))}
+          </ul>
+        </Card>
+      ) : null}
 
       {companies.length > 0 ? (
         <Card className="mt-4">

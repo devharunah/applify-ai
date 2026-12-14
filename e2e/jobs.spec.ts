@@ -17,3 +17,23 @@ test("refreshing pulls jobs from all three job sites without duplicating them", 
   await page.getByRole("button", { name: "Refresh jobs" }).click();
   await expect(page.getByTestId("job-total")).toHaveText("8");
 });
+
+test("the filters from the questionnaire sort the jobs", async ({ page }) => {
+  await page.goto("/questions");
+  await page.locator('[name="work_countries"]').fill("Kenya, Uganda");
+  await page.locator('[name="needs_sponsorship"][value="no"]').check();
+  await page.locator('[name="work_mode"]').selectOption("Any");
+  await page.locator('[name="target_roles"]').fill("Software Engineer, Backend Engineer");
+  await page.locator('[name="min_salary"]').fill("60000");
+  await page.locator('[name="salary_currency"]').fill("USD");
+  await page.locator('[name="excluded_companies"]').fill("");
+  await page.locator('[name="over_18"][value="yes"]').check();
+  await page.getByRole("button", { name: "Save answers" }).click();
+  await expect(page.getByText("Answers saved.")).toBeVisible();
+
+  await page.goto("/jobs");
+  await expect(page.locator('[data-filter="pass"]')).toHaveText("3");
+  await expect(page.locator('[data-filter="title"]')).toHaveText("3");
+  await expect(page.locator('[data-filter="location"]')).toHaveText("1");
+  await expect(page.locator('[data-filter="pay"]')).toHaveText("1");
+});

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { getDb } from "@/lib/db";
+import { runFilters } from "@/lib/match/run-filters";
 import { saveQuestionnaire } from "@/lib/questions/repo";
 import { validateQuestionnaire } from "@/lib/questions/validate";
 
@@ -16,7 +17,10 @@ export async function POST(request: Request) {
   const { answers, errors } = validateQuestionnaire(input);
 
   // Save what is valid either way, so nothing typed is lost; then report what is missing.
-  await saveQuestionnaire(await getDb(), answers);
+  const db = await getDb();
+  await saveQuestionnaire(db, answers);
+  // New answers can change which jobs qualify.
+  await runFilters(db);
 
   const url = new URL("/questions", request.url);
   const problems = Object.keys(errors);
