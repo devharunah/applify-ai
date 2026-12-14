@@ -3,8 +3,11 @@ import { z } from "zod";
 
 import type { AiClient, StructuredRequest } from "./types";
 
-/** Defaults; override with OPENAI_MODEL_SMART and OPENAI_MODEL_FAST. */
-const DEFAULT_MODELS = { smart: "gpt-5", fast: "gpt-5-mini" } as const;
+/**
+ * Defaults; override with OPENAI_MODEL_SMART and OPENAI_MODEL_FAST. Checked against the
+ * project key's model list on 14 December 2026: plain `gpt-5` and `gpt-5-mini` are not offered.
+ */
+export const DEFAULT_MODELS = { smart: "gpt-5.4", fast: "gpt-5.4-mini" } as const;
 
 /** JSON Schema for OpenAI's strict structured outputs, built from the same zod schema we validate with. */
 export function toStrictJsonSchema(schema: z.ZodType): Record<string, unknown> {
@@ -14,7 +17,8 @@ export function toStrictJsonSchema(schema: z.ZodType): Record<string, unknown> {
 }
 
 export function createOpenAiClient(apiKey: string): AiClient {
-  const client = new OpenAI({ apiKey });
+  // A stuck call must not hold an upload open for minutes; one retry covers a dropped connection.
+  const client = new OpenAI({ apiKey, timeout: 60_000, maxRetries: 1 });
   const models = {
     smart: process.env["OPENAI_MODEL_SMART"] || DEFAULT_MODELS.smart,
     fast: process.env["OPENAI_MODEL_FAST"] || DEFAULT_MODELS.fast,

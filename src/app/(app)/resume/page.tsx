@@ -1,4 +1,5 @@
-import { Card, Notice, PageHeader, buttonClass } from "@/components/ui";
+import { ResumeUploader } from "@/components/resume-uploader";
+import { Card, Notice, PageHeader } from "@/components/ui";
 import { requireUser } from "@/lib/auth/current-user";
 import { getDb } from "@/lib/db";
 import { getProfile } from "@/lib/profile/repo";
@@ -23,31 +24,7 @@ export default async function ResumePage({
 
       {error ? <Notice tone="danger">{error}</Notice> : null}
 
-      <Card>
-        <form
-          action="/api/resume"
-          method="post"
-          encType="multipart/form-data"
-          className="grid gap-4"
-        >
-          <label className="grid gap-2 text-sm text-ink-muted">
-            Resume file
-            <input
-              type="file"
-              name="resume"
-              required
-              accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-              className="text-sm text-ink-subtle file:mr-4 file:rounded-lg file:border-0 file:bg-surface-3 file:px-4 file:py-2 file:text-sm file:text-ink"
-            />
-          </label>
-          <p className="text-xs text-ink-tertiary">PDF or .docx, up to 5 MB.</p>
-          <div>
-            <button type="submit" className={buttonClass}>
-              {current?.resumeKey ? "Replace resume" : "Upload resume"}
-            </button>
-          </div>
-        </form>
-      </Card>
+      <ResumeUploader hasResume={Boolean(current?.resumeKey)} />
 
       {current?.resumeKey ? (
         <Card className="mt-4">
@@ -67,7 +44,11 @@ export default async function ResumePage({
             <dd className="text-ink">{current.data.skills.length}</dd>
             <dt className="text-ink-tertiary">Read by</dt>
             <dd className="text-ink">
-              {current.parseMethod === "ai" ? "AI" : "Basic rules (no OpenAI key is set)"}
+              {current.parseMethod === "ai"
+                ? "AI"
+                : current.parseMethod === "ai_failed"
+                  ? "Basic rules (the AI could not be reached)"
+                  : "Basic rules (no OpenAI key is set)"}
             </dd>
           </dl>
         </Card>
