@@ -10,6 +10,7 @@ test("refreshing pulls jobs from all three job sites without duplicating them", 
 
   await expect(page.getByText("Refreshed: 8 open jobs found.")).toBeVisible();
   await expect(page.getByTestId("job-total")).toHaveText("8");
+  await page.getByText(/^Companies/).click();
   for (const platform of ["greenhouse", "lever", "ashby"]) {
     await expect(page.getByText(platform, { exact: true })).toBeVisible();
   }
@@ -36,4 +37,27 @@ test("the filters from the questionnaire sort the jobs", async ({ page }) => {
   await expect(page.locator('[data-filter="title"]')).toHaveText("3");
   await expect(page.locator('[data-filter="location"]')).toHaveText("1");
   await expect(page.locator('[data-filter="pay"]')).toHaveText("1");
+});
+
+test("scoring ranks the jobs that passed, best first, with a reason for each", async ({ page }) => {
+  await page.goto("/resume");
+  await page.getByLabel("Resume file").setInputFiles("fixtures/sample-resume.pdf");
+  await page.getByRole("button", { name: /resume$/ }).click();
+  await expect(page).toHaveURL(/\/profile/);
+
+  await page.goto("/jobs");
+  await expect(page.getByTestId("unscored")).toHaveText("3");
+  await page.getByRole("button", { name: "Score jobs" }).click();
+  await expect(page.getByText("Scored 3 jobs.")).toBeVisible();
+
+  const scores = (await page.getByTestId("score").allTextContents()).map(Number);
+  expect(scores).toHaveLength(3);
+  expect(scores).toEqual([...scores].sort((a, b) => b - a));
+  expect(scores[0]).toBeGreaterThanOrEqual(80);
+
+  const first = page.getByTestId("ranked-jobs").locator("li").first();
+  await expect(first).toContainText("Engineer");
+  await expect(first).toContainText("of your skills");
+  await expect(first.getByText("Qualifies")).toBeVisible();
+  await expect(page.getByText(/basic rules because no OpenAI key/)).toBeVisible();
 });

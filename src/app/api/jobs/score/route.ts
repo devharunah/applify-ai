@@ -1,0 +1,24 @@
+import { NextResponse } from "next/server";
+
+import { getAi } from "@/lib/ai";
+import { getDb } from "@/lib/db";
+import { runScoring } from "@/lib/match/run-scoring";
+
+export const dynamic = "force-dynamic";
+export const maxDuration = 300;
+
+/** AI calls cost money and time, so each press scores one batch. Rule-based scoring is free. */
+const AI_BATCH = 40;
+const OFFLINE_BATCH = 5000;
+
+export async function POST(request: Request) {
+  const ai = await getAi();
+  const summary = await runScoring(await getDb(), ai, ai ? AI_BATCH : OFFLINE_BATCH);
+
+  const url = new URL("/jobs", request.url);
+  if (summary.blocked) url.searchParams.set("blocked", summary.blocked);
+  else url.searchParams.set("scored", String(summary.scored));
+  if (summary.failed > 0) url.searchParams.set("scoreFailed", String(summary.failed));
+
+  return NextResponse.redirect(url, 303);
+}

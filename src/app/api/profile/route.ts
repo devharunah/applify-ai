@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { getDb } from "@/lib/db";
+import { clearScores } from "@/lib/match/run-scoring";
 import { profileFromForm } from "@/lib/profile/form";
 import { getProfile, saveProfileData } from "@/lib/profile/repo";
 
@@ -15,6 +16,8 @@ export async function POST(request: Request) {
   }
 
   await saveProfileData(db, profileFromForm(await request.formData()), { confirm: true });
+  // Scores describe the old profile, so they go; the next scoring run redoes them.
+  await clearScores(db);
 
   return NextResponse.redirect(new URL("/profile?saved=1", request.url), 303);
 }
