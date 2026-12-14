@@ -290,6 +290,35 @@ describe("risky fields", () => {
   });
 });
 
+describe("answers given later", () => {
+  const rightToWork =
+    "Are you legally authorized to work in the country in which this job is located?";
+
+  it("keeps an answer about one job to that job", async () => {
+    const answers = { [laterAnswerKey(rightToWork, "job-a")]: "Yes" };
+    const forJob = (id: string) => ({
+      ...context(answers, "Remote"),
+      job: { ...context().job, id, location: "Remote" },
+    });
+
+    expect(await one(field(rightToWork, yesNo), forJob("job-a"))).toMatchObject({
+      value: "Yes",
+      status: "ready",
+    });
+    expect(await one(field(rightToWork, yesNo), forJob("job-b"))).toMatchObject({
+      value: null,
+      status: "parked",
+    });
+  });
+
+  it("never overrides an answer the rules already know", async () => {
+    const label = "Will you now or in the future require visa sponsorship?";
+    const result = await one(field(label, yesNo), context({ [laterAnswerKey(label)]: "Yes" }));
+
+    expect(result).toMatchObject({ value: "No", source: "answers" });
+  });
+});
+
 describe("draftable fields", () => {
   const why = field("Why do you want to work at Fernhill?", { type: "textarea" });
 

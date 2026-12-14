@@ -144,6 +144,8 @@ async function saveAnswerLog(db: Db, applicationId: string, plan: FillPlan): Pro
       applicationId,
       question: field.label,
       fieldType: field.type,
+      required: field.required,
+      options: field.options ?? null,
       classification: field.classification,
       answer: field.type === "file" && field.value ? "(your resume file)" : answerText(field.value),
       source: field.source,
@@ -218,7 +220,11 @@ export async function prepareNext(
       const fields = source.parse(
         await fetcher(source.questionsUrl(next.boardToken, next.externalId)),
       );
-      plan = await planApplication(fields, { profile: stored.data, answers, job: next }, ai);
+      plan = await planApplication(
+        fields,
+        { profile: stored.data, answers, job: { ...next, id: next.jobId } },
+        ai,
+      );
     } catch (error) {
       console.error("Could not plan application", error instanceof Error ? error.message : error);
       await finish(

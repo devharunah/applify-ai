@@ -1,7 +1,16 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { Badge, Card, Notice, PageHeader } from "@/components/ui";
+import {
+  Badge,
+  Card,
+  Notice,
+  PageHeader,
+  buttonClass,
+  inputClass,
+  secondaryButtonClass,
+} from "@/components/ui";
+import { isAnswerable, openQuestions } from "@/lib/apply/parked";
 import { STATUS_LABELS, getApplication, isUuid, reasonText } from "@/lib/apply/repo";
 import { getDb } from "@/lib/db";
 
@@ -31,12 +40,25 @@ const SOURCE_LABELS: Record<string, string> = {
   none: "left empty",
 };
 
-export default async function ApplicationPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function ApplicationPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ requeued?: string; error?: string }>;
+}) {
   const { id } = await params;
+  const { requeued, error } = await searchParams;
   if (!isUuid(id)) notFound();
 
-  const application = await getApplication(await getDb(), id);
+  const db = await getDb();
+  const application = await getApplication(db, id);
   if (!application) notFound();
+
+  const canAnswer = application.status === "parked" && isAnswerable(application.parkReason);
+  const open = canAnswer ? await openQuestions(db, id) : [];
+  const canRetry =
+    application.status === "failed" || (application.status === "parked" && !canAnswer);
 
   return (
     <>
@@ -73,6 +95,77 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
           {reasonText(application.parkReason)}
           {application.parkQuestion ? <>: “{application.parkQuestion}”</> : null}
         </Notice>
+      ) : null}
+
+      {requeued ? (
+        <Notice tone="success">
+          Saved. {requeued} application(s) went back in the queue, and the same answer will be used
+          wherever this question comes up again.
+        </Notice>
+      ) : null}
+      {error ? <Notice tone="danger">{error}</Notice> : null}
+
+      {open.length > 0 ? (
+        <Card className="mb-4">
+          <h2 className="mb-1 text-base font-medium text-ink">Answer once</h2>
+          <p className="mb-4 text-sm text-ink-muted">
+            The app would not guess these. Your answer is saved and reused on every form that asks
+            the same question.
+          </p>
+          <form
+            action={`/api/applications/${application.id}/answer`}
+            method="post"
+            className="space-y-4"
+          >
+            {open.map((question) => (
+              <div key={question.id} className="text-sm">
+                <label htmlFor={`answer-${question.id}`} className="mb-1.5 block text-ink">
+                  {question.question}
+                </label>
+                {question.options ? (
+                  <select
+                    id={`answer-${question.id}`}
+                    name={`answer:${question.id}`}
+                    className={inputClass}
+                    defaultValue=""
+                  >
+                    <option value="">Choose…</option>
+                    {question.options.map((option) => (
+                      <option key={option} value={option}>
+                        {option}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <textarea
+                    id={`answer-${question.id}`}
+                    name={`answer:${question.id}`}
+                    rows={2}
+                    className={inputClass}
+                  />
+                )}
+              </div>
+            ))}
+            <button type="submit" className={buttonClass}>
+              Save and requeue
+            </button>
+          </form>
+        </Card>
+      ) : null}
+
+      {application.parkReason === "consent_not_given" ? (
+        <Notice tone="neutral">
+          To let these through, answer Yes to the privacy-notice question on the Questions page,
+          then press Try again.
+        </Notice>
+      ) : null}
+
+      {canRetry ? (
+        <form action={`/api/applications/${application.id}/retry`} method="post" className="mb-4">
+          <button type="submit" className={secondaryButtonClass}>
+            Try again
+          </button>
+        </form>
       ) : null}
 
       <Card>
