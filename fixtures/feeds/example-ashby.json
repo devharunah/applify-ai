@@ -1,0 +1,61 @@
+{
+  "jobs": [
+    {
+      "id": "bbbb2222-0000-4000-8000-000000000001",
+      "title": "Backend Engineer",
+      "location": "Remote",
+      "isRemote": true,
+      "isListed": true,
+      "descriptionPlain": "Node.js and PostgreSQL services for a small product team.",
+      "jobUrl": "https://jobs.example.org/example-ashby/bbbb0001",
+      "applyUrl": "https://jobs.example.org/example-ashby/bbbb0001/application",
+      "compensation": {
+        "summaryComponents": [
+          {
+            "compensationType": "Salary",
+            "interval": "1 YEAR",
+            "currencyCode": "USD",
+            "minValue": 50000,
+            "maxValue": 55000
+          }
+        ]
+      }
+    },
+    {
+      "id": "bbbb2222-0000-4000-8000-000000000002",
+      "title": "Senior Full-Stack Engineer",
+      "location": "Nairobi, Kenya",
+      "isRemote": false,
+      "isListed": true,
+      "descriptionHtml": "<p>React, Next.js and TypeScript on the front, Node.js behind.</p>",
+      "jobUrl": "https://jobs.example.org/example-ashby/bbbb0002",
+      "compensation": {
+        "summaryComponents": [
+          {
+            "compensationType": "Salary",
+            "interval": "1 YEAR",
+            "currencyCode": "USD",
+            "minValue": 70000,
+            "maxValue": 95000
+          },
+          {
+            "compensationType": "EquityPercentage",
+            "interval": "NONE",
+            "currencyCode": null,
+            "minValue": null,
+            "maxValue": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "bbbb2222-0000-4000-8000-000000000003",
+      "title": "Unlisted Secret Role",
+      "location": "Remote",
+      "isRemote": true,
+      "isListed": false,
+      "descriptionPlain": "Should never be stored.",
+      "jobUrl": "https://jobs.example.org/example-ashby/bbbb0003"
+    }
+  ]
+}

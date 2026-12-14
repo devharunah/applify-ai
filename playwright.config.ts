@@ -25,6 +25,7 @@ export default defineConfig({
       ALLOW_LOCAL_DB: "true",
       LOCAL_DB_DIR: "local-data/pglite-e2e",
       LOCAL_FILES_DIR: "local-data/files-e2e",
+      JOB_FEEDS: "fixtures",
     },
   },
 });

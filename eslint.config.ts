@@ -9,7 +9,7 @@ export default defineConfig([
     ".next/**",
     ".open-next/**",
     ".wrangler/**",
-    "scripts/**",
+    "scripts/*.mjs",
     "coverage/**",
     "playwright-report/**",
     "test-results/**",
