@@ -4,9 +4,10 @@ import { join } from "node:path";
 
 import type { BrowserContext, Page } from "playwright";
 
-import type { NextJob } from "@/lib/apply/queue";
+import type { FormField, PlannedField } from "@/lib/apply/types";
 
 import { fillGreenhouseForm, submitGreenhouseForm } from "./adapters/greenhouse";
+import { fillLeverForm, readLeverFields, submitLeverForm } from "./adapters/lever";
 import type { WorkerApi } from "./api";
 import { ParkError } from "./errors";
 
@@ -14,14 +15,16 @@ export type RunOutcome =
   | { kind: "idle"; reason: string }
   | { kind: "done"; outcome: "filled" | "submitted" | "parked" | "failed"; title: string };
 
-type Job = Extract<NextJob, { kind: "job" }>;
+interface Adapter {
+  /** Present for sites that publish no question list: reads the questions off the open page. */
+  read?: (page: Page) => Promise<FormField[]>;
+  fill: (page: Page, fields: PlannedField[], resumePath: string) => Promise<unknown>;
+  submit: (page: Page) => Promise<void>;
+}
 
-const FILLERS: Record<string, (page: Page, job: Job, resumePath: string) => Promise<unknown>> = {
-  greenhouse: (page, job, resumePath) => fillGreenhouseForm(page, job.fields, resumePath),
-};
-
-const SUBMITTERS: Record<string, (page: Page) => Promise<void>> = {
-  greenhouse: submitGreenhouseForm,
+const ADAPTERS: Record<string, Adapter> = {
+  greenhouse: { fill: fillGreenhouseForm, submit: submitGreenhouseForm },
+  lever: { read: readLeverFields, fill: fillLeverForm, submit: submitLeverForm },
 };
 
 export interface RunOptions {
@@ -61,18 +64,28 @@ export async function processOne(
     const resumePath = join(folder, safeName(job.resumeFilename));
     await writeFile(resumePath, await api.resume());
 
-    const fill = FILLERS[job.platform];
-    if (!fill)
+    const adapter = ADAPTERS[job.platform];
+    if (!adapter)
       throw new ParkError("unsupported_form", `${job.platform} forms are not supported yet.`);
 
     await page.goto(job.formUrl, { waitUntil: "domcontentloaded", timeout: 45_000 });
     await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => undefined);
-    await fill(page, job, resumePath);
+
+    let fields = job.fields;
+    if (fields === null) {
+      if (!adapter.read)
+        throw new ParkError("unsupported_form", "No way to read this form's questions.");
+      const plan = await api.plan(job.applicationId, await adapter.read(page));
+      // The web app has already recorded the parking, with the question that caused it.
+      if (plan.kind === "parked") return { kind: "done", outcome: "parked", title: job.title };
+      fields = plan.fields;
+    }
+    await adapter.fill(page, fields, resumePath);
 
     // The filled form is photographed before anything is sent.
     const image = await screenshot(page);
-    const submit = options.allowSubmit && job.submit ? SUBMITTERS[job.platform] : undefined;
-    if (submit) await submit(page);
+    const submit = options.allowSubmit && job.submit;
+    if (submit) await adapter.submit(page);
 
     const outcome = submit ? "submitted" : "filled";
     await api.report({

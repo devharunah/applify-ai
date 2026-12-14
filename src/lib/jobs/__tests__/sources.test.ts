@@ -40,14 +40,14 @@ describe("Lever feed", () => {
       payMin: 90000,
       payMax: 120000,
       payCurrency: "USD",
-      applyUrl: "https://jobs.example.com/example-lever/aaaa1111/apply",
+      applyUrl: "https://jobs.lever.co/example-lever/aaaa1111/apply",
     });
     expect(jobs[0]?.description).toContain("What you bring\n- 7+ years building web products");
   });
 
   it("builds the apply link when the feed leaves it out, and leaves pay empty", () => {
     expect(jobs[1]).toMatchObject({
-      applyUrl: "https://jobs.example.com/example-lever/aaaa2222/apply",
+      applyUrl: "https://jobs.lever.co/example-lever/aaaa2222/apply",
       payMin: null,
       remote: false,
     });

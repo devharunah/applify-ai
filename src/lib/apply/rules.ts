@@ -180,12 +180,17 @@ const links: Rule = (field, label, context) => {
   return null;
 };
 
-const eligibility: Rule = (field, label, context) => {
-  if (/sponsor/.test(label)) {
-    const answer = context.answers["needs_sponsorship"];
-    return answer ? yesNo(field, answer === "yes", "answers") : null;
-  }
+/**
+ * "Will you need visa sponsorship?" is answered in the questionnaire. It is checked before the
+ * risky patterns, because the usual wording ("...employment visa status") looks like one of them.
+ */
+const sponsorship: Rule = (field, label, context) => {
+  if (!/sponsor/.test(label)) return null;
+  const answer = context.answers["needs_sponsorship"];
+  return answer ? yesNo(field, answer === "yes", "answers") : null;
+};
 
+const eligibility: Rule = (field, label, context) => {
   if (
     /(authori[sz]ed|eligible|legally (able|permitted|entitled)|right) to work|work authori[sz]ation|legal right to work/.test(
       label,
@@ -344,7 +349,7 @@ const work: Rule = (field, label, context) => {
   }
 
   if (
-    /how did you (hear|find|learn)|where did you (hear|find|learn)|source of application|referr(al|ed) source/.test(
+    /how (did )?you (first )?(hear|heard|find|found|learn|learned)|where did you (hear|find|learn)|source of application|referr(al|ed) source/.test(
       label,
     )
   ) {
@@ -359,9 +364,26 @@ const work: Rule = (field, label, context) => {
   return null;
 };
 
+/** "Which languages do you speak?" with tick boxes: tick the ones the resume lists. */
+const languages: Rule = (field, label, context) => {
+  if (!/language/.test(label) || !hasOptions(field) || /programming|coding/.test(label))
+    return null;
+
+  const spoken = context.profile.languages
+    .map((language) => norm(language).split(" ")[0] ?? "")
+    .filter(Boolean);
+  const matches = (field.options ?? []).filter((option) =>
+    spoken.some((language) => norm(option).split(" ").includes(language)),
+  );
+  if (matches.length === 0) return null;
+
+  return known(field.type === "multiselect" ? matches : (matches[0] ?? ""), "profile");
+};
+
 /** Rules in the order they are tried. The first one with an opinion wins. */
 export const RULES: Rule[] = [
   demographic,
+  sponsorship,
   riskyRule,
   consent,
   files,
@@ -370,6 +392,7 @@ export const RULES: Rule[] = [
   eligibility,
   place,
   work,
+  languages,
 ];
 
 export function applyRules(field: FormField, context: PlanContext): Decision | null {

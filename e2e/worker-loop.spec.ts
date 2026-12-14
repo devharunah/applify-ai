@@ -25,6 +25,19 @@ test("the worker API refuses callers without the token", async ({ request }) => 
       })
     ).status(),
   ).toBe(401);
+  expect((await request.post("/api/worker/plan", { data: {} })).status()).toBe(401);
+
+  const headers = { authorization: `Bearer ${TOKEN}` };
+  expect(
+    (
+      await request.post("/api/worker/plan", {
+        headers,
+        data: { applicationId: "nope", fields: [] },
+      })
+    ).status(),
+  ).toBe(400);
+  const unknown = { applicationId: "00000000-0000-4000-8000-000000000009", fields: [] };
+  expect((await request.post("/api/worker/plan", { headers, data: unknown })).status()).toBe(409);
 });
 
 test("queued jobs are filled in dry-run, one by one, until the queue is empty", async ({
@@ -45,7 +58,8 @@ test("queued jobs are filled in dry-run, one by one, until the queue is empty", 
   await page.locator('[name="target_roles"]').fill("Software Engineer, Backend Engineer");
   await page.locator('[name="min_salary"]').fill("");
   await page.locator('[name="notice_period"]').fill("One month");
-  await page.locator('[name="excluded_companies"]').fill("");
+  // Keep this run to the one Greenhouse job; the Lever path has its own tests.
+  await page.locator('[name="excluded_companies"]').fill("Example Lever Co");
   await page.locator('[name="over_18"][value="yes"]').check();
   await page.locator('[name="consent_privacy_notices"][value="yes"]').check();
   await page.getByRole("button", { name: "Save answers" }).click();
