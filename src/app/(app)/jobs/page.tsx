@@ -37,9 +37,12 @@ export default async function JobsPage({
     scored?: string;
     scoreFailed?: string;
     blocked?: string;
+    queued?: string;
+    queueBlocked?: string;
   }>;
 }) {
-  const { refreshed, failed, scored, scoreFailed, blocked } = await searchParams;
+  const { refreshed, failed, scored, scoreFailed, blocked, queued, queueBlocked } =
+    await searchParams;
   const db = await getDb();
   const [companies, verdicts, ranked, answers, [scoredCount]] = await Promise.all([
     jobCountsByCompany(db),
@@ -70,6 +73,18 @@ export default async function JobsPage({
         </Notice>
       ) : null}
       {scored ? <Notice tone="success">Scored {scored} jobs.</Notice> : null}
+      {queued ? (
+        <Notice tone="success">
+          Queued {queued} job(s). The worker fills them in dry-run: nothing is submitted.
+        </Notice>
+      ) : null}
+      {queueBlocked ? (
+        <Notice tone="danger">
+          {queueBlocked === "no_profile"
+            ? "Upload a resume before queueing applications."
+            : "Finish the questions before queueing applications."}
+        </Notice>
+      ) : null}
       {scoreFailed ? (
         <Notice tone="warn">
           {scoreFailed} job(s) could not be scored. Press Score jobs to try them again.
@@ -107,8 +122,13 @@ export default async function JobsPage({
               </button>
             </form>
             <form action="/api/jobs/score" method="post">
-              <button type="submit" className={buttonClass}>
+              <button type="submit" className={secondaryButtonClass}>
                 Score jobs
+              </button>
+            </form>
+            <form action="/api/applications/queue" method="post">
+              <button type="submit" className={buttonClass}>
+                Queue matches
               </button>
             </form>
           </div>

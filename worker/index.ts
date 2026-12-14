@@ -1,0 +1,44 @@
+// The application worker. Run it on a laptop next to the web app:
+//   pnpm worker
+// It fills forms in dry-run: answers go on the page, a screenshot is saved, submit is never pressed.
+import { chromium } from "playwright";
+
+import { requireEnv } from "@/lib/env";
+
+import { createWorkerApi } from "./api";
+import { processOne, spacingMs } from "./run";
+
+const log = (message: string) => process.stdout.write(`${new Date().toISOString()} ${message}\n`);
+
+async function main() {
+  const api = createWorkerApi(
+    process.env["APP_URL"] || "http://localhost:3000",
+    requireEnv("WORKER_TOKEN"),
+  );
+  const spacing = Number(process.env["WORKER_SPACING_SECONDS"] || 90);
+  const browser = await chromium.launch({ headless: process.env["WORKER_HEADED"] !== "true" });
+
+  try {
+    for (;;) {
+      const context = await browser.newContext();
+      const outcome = await processOne(api, context).finally(() => context.close());
+
+      if (outcome.kind === "idle") {
+        log(`Nothing more to do (${outcome.reason}).`);
+        break;
+      }
+      log(`${outcome.outcome}: ${outcome.title}`);
+      await new Promise((resolve) => setTimeout(resolve, spacingMs(spacing)));
+    }
+  } finally {
+    await browser.close();
+  }
+}
+
+main().then(
+  () => process.exit(0),
+  (error) => {
+    process.stderr.write(`${error instanceof Error ? error.message : error}\n`);
+    process.exit(1);
+  },
+);
