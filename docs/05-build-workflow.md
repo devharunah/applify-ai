@@ -43,6 +43,7 @@ Merging is automatic on green. These are not:
 - Turning on **real submissions** to employers (item 4.3 ships it switched off).
 - Anything that costs money beyond free tiers.
 - Choosing the `DESIGN.md` and the starting list of companies.
+- Filling real employers' forms, even in dry-run (see section 4a).
 
 ## 4. Work items
 
@@ -90,6 +91,36 @@ Merging is automatic on green. These are not:
 | 5.3 | Sign-in with Better Auth (only if more than one person will use it) | Two users see only their own data |
 | 5.4 | Sample resume, seeded data and a rehearsed demo run | The demo script in the roadmap runs without a hitch |
 | 5.5 | Try the worker on Cloudflare Browser Rendering | A written result: works, or stays on a laptop and why |
+
+## 4a. Where each item stands (14 December 2026)
+
+Every item below except 5.3 and 5.5 was merged through its own pull request with CI green.
+"Merged" means the code and its tests are in `main`. Several "done when" tests in the tables above
+ask for more than that, and this table says plainly which were not met.
+
+| # | State | What the "done when" still lacks |
+|---|---|---|
+| 0.1, 0.2 | Merged | Nothing |
+| 0.3 | Merged | Not deployed: no Cloudflare login. The Worker bundle builds in CI; no live address exists |
+| 1.1, 1.3, 1.4 | Merged | Nothing |
+| 1.2 | Merged | The OpenAI path is tested with a stand-in only: no key was available. The rule-based reader is what ran |
+| 2.1 | Merged | Nothing. Checked live: 3,580 jobs from 32 real boards, no duplicates |
+| 2.2 | Merged | Nothing |
+| 2.3 | Merged | AI scoring untested with a real key; rule-based scoring is what ran |
+| 3.1 | Merged | Nothing |
+| 3.2 | Merged | **No real form was filled.** On 8 real Greenhouse forms the fields were located (128 of 130) without typing. Filling is proven on a practice form only |
+| 3.3 | Merged | Run end to end against practice forms only |
+| 4.1, 4.2 | Merged | Nothing |
+| 4.3 | Merged, switched off | **No real application was sent**, by design: that needs the group's agreement |
+| 5.1 | Merged | Questions were read from 6 real Lever pages without typing. No real form was filled |
+| 5.2 | Merged | Questions were read from 4 of 6 real Ashby pages without typing. No real form was filled |
+| 5.3 | Not built | The item applies only if more than one person will use the app. Every table already carries a user id, so adding sign-in later is contained. Until then one shared password guards the app |
+| 5.4 | Merged | Rehearsed with the worker's browser hidden; not yet watched with it visible |
+| 5.5 | Not tried | No Cloudflare login. See `07-cloudflare-browser-trial.md` |
+
+Typing a made-up person's details into real employers' forms, even without submitting, sends
+data to those employers' systems (several upload the resume the moment it is attached). That is
+why it was left for the group to decide rather than done during the build.
 
 ## 5. Milestones
 

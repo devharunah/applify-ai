@@ -21,7 +21,9 @@ Upload a resume, answer one short questionnaire, and the app finds well-matched 
 | [02 — Product requirements](docs/02-product-requirements.md) | User journey, the questionnaire, requirements, the answer policy |
 | [03 — Technical design](docs/03-technical-design.md) | Components, data, suggested tools, privacy |
 | [04 — Roadmap](docs/04-roadmap.md) | Build phases, roles, demo script, risks |
-| [05 — Build workflow](docs/05-build-workflow.md) | The 21 work items, the merge-on-green loop, what "green" means |
+| [05 — Build workflow](docs/05-build-workflow.md) | The 21 work items, the merge-on-green loop, and where each item stands |
+| [06 — Demo guide](docs/06-demo.md) | A five-minute offline demo, step by step |
+| [07 — Worker on Cloudflare: result](docs/07-cloudflare-browser-trial.md) | Not tried yet, and what the trial would need |
 
 ## Visual walkthrough
 
@@ -55,6 +57,15 @@ pnpm dev
 | `pnpm verify` | Lint, typecheck, unit tests and browser tests. Run it before every push |
 | `pnpm test` | Unit tests |
 | `pnpm e2e` | Browser tests |
+| `pnpm worker` | The application worker. Fills queued forms in dry-run; needs `WORKER_TOKEN` in `.env.local` |
+| `pnpm demo app` / `seed` / `worker` | The offline demo. See [docs/06-demo.md](docs/06-demo.md) |
+| `pnpm db:generate` / `db:migrate` | Create a migration after a schema change / apply migrations to Neon |
+
+With no `.env.local` at all the app still runs: it uses a database inside `local-data/`, reads
+resumes and scores jobs with basic rules instead of AI, and says so on screen.
+
+**Real submission is off.** The worker fills forms and takes a screenshot; it presses submit only
+when `ALLOW_REAL_SUBMIT=true` is set for both the web app and the worker.
 
 This repository is public. Never commit resumes, screenshots, keys or real personal data.
 

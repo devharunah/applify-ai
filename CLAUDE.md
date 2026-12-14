@@ -31,7 +31,11 @@ and `docs/05-build-workflow.md` for the work items and the merge-on-green loop.
 | `src/lib/db/` | Schema and `getDb()` |
 | `src/lib/storage/` | `getFileStore()`: R2 on Cloudflare, `local-data/files` elsewhere |
 | `src/proxy.ts` | The password gate. Next.js 16 calls middleware `proxy` |
-| `worker/` | The application agent. Never imported by `src/app/` |
+| `worker/` | The application agent: one adapter per job site in `worker/adapters/`. Never imported by `src/app/`. It reaches the app only through `/api/worker/*` |
+| `src/lib/apply/` | Deciding what goes in each form field (`plan.ts`, `rules.ts`), the queue, and parked questions |
+| `src/lib/jobs/`, `src/lib/match/` | Job feeds, then hard filters and scoring |
+| `fixtures/forms/`, `fixtures/feeds/` | Made-up practice forms and job feeds. Tests and the demo use these, never real sites |
+| `scripts/` | The demo (`demo.mjs`) and read-only live checks, run by hand |
 | `docs/` | Planning documents and the HTML walkthrough |
 | `DESIGN.md` | The design system. Use the tokens in `src/app/globals.css`, never raw hex values |
 | `next.config.ts` | Next config. Typed, and where `typedRoutes` and `typedEnv` are switched on |
@@ -46,7 +50,11 @@ and `docs/05-build-workflow.md` for the work items and the merge-on-green loop.
 - Never guess a legal or factual answer. Park the job instead.
 - Never solve or bypass a CAPTCHA. Park the job instead.
 - Never automate LinkedIn or Indeed.
-- Real submission is off unless `ALLOW_REAL_SUBMIT=true`. Tests never set it.
+- Real submission is off unless `ALLOW_REAL_SUBMIT=true` for both the web app and the worker. Tests never set it.
+- Submit is pressed once and never retried. An unconfirmed submit is never offered a retry.
+- Tests and the demo never open a real job site: they serve `fixtures/forms/` in its place.
+- The worker is only ever sent to a job site's own host. A feed entry pointing elsewhere is parked.
+- An answer about one particular job is never reused for another (`isJobSpecific`).
 - This repository is public. Never commit resumes, screenshots, keys or real personal data.
   Use the made-up sample person in `fixtures/`.
 
