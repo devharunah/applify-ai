@@ -16,6 +16,7 @@ import { saveQuestionnaire } from "@/lib/questions/repo";
 import { parseResumeOffline } from "@/lib/resume/offline";
 import type { FileStore, StoredFile } from "@/lib/storage/types";
 
+import { setSendForReal } from "@/lib/settings";
 import { enqueueQualifying, planFromPage, prepareNext, recordResult, statusCounts } from "../queue";
 import { listApplications } from "../repo";
 
@@ -206,6 +207,27 @@ describe("prepareNext", () => {
       later.kind === "job" && first.kind === "job" && later.applicationId === first.applicationId,
     ).toBe(true);
   });
+
+  it("marks a form for sending only when the server and the person both allow it", async () => {
+    const firstJob = async (sendForReal: boolean) => {
+      const db = await setUp({ target_roles: "Backend Engineer" });
+      await enqueueQualifying(db, USER);
+      if (sendForReal) await setSendForReal(db, true, USER);
+      return prepareNext(db, null, fetcher, now);
+    };
+
+    // The person's switch alone does nothing while the server's is off.
+    expect(await firstJob(true)).toMatchObject({ kind: "job", submit: false });
+
+    process.env["ALLOW_REAL_SUBMIT"] = "true";
+    try {
+      expect(await firstJob(false)).toMatchObject({ kind: "job", submit: false });
+      expect(await firstJob(true)).toMatchObject({ kind: "job", submit: true });
+    } finally {
+      Reflect.deleteProperty(process.env, "ALLOW_REAL_SUBMIT");
+    }
+    // Three fresh databases.
+  }, 30_000);
 
   it("with real submission on, parks a form abandoned mid-fill instead of trying it again", async () => {
     const db = await setUp({ target_roles: "Backend Engineer" });
