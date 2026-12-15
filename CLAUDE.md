@@ -51,7 +51,7 @@ and `docs/05-build-workflow.md` for the work items and the merge-on-green loop.
 - Never guess a legal or factual answer. Park the job instead.
 - Never solve or bypass a CAPTCHA. Park the job instead.
 - Never automate LinkedIn or Indeed.
-- Real submission is off unless `ALLOW_REAL_SUBMIT=true` for both the web app and the worker. Tests never set it.
+- Real submission is off unless `ALLOW_REAL_SUBMIT=true` for both the web app and the worker. On the live site both come from the GitHub repository variable `ALLOW_REAL_SUBMIT`. Tests never set it.
 - Submit is pressed once and never retried. An unconfirmed submit is never offered a retry.
 - Tests and the demo never open a real job site: they serve `fixtures/forms/` in its place.
 - The worker is only ever sent to a job site's own host. A feed entry pointing elsewhere is parked.
@@ -167,6 +167,7 @@ the PR, is the gate.
 |---|---|---|
 | `ci.yml` | Every PR, pushes to `main` and `staging` | Lint, typecheck, unit tests, build and Playwright run as parallel jobs. Require the single `ci` gate check in branch protection |
 | `deploy.yml` | After CI passes on `main` | Applies database migrations, builds the Worker with OpenNext, deploys to Cloudflare, then checks `/api/health` |
+| `apply.yml` | Every 30 minutes, or by hand | Runs the application worker against the live app until the queue is empty or 25 minutes pass. Skips until the `WORKER_TOKEN` repository secret is set. Logs outcomes only, never job titles, because the log is public |
 | `dependabot.yml` | Weekly | Grouped npm minor and patch updates, and GitHub Actions updates |
 
 Setup is shared through `.github/actions/setup`, which installs pnpm from `packageManager` and Node 22.

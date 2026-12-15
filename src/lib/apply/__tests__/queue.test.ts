@@ -17,6 +17,7 @@ import { parseResumeOffline } from "@/lib/resume/offline";
 import type { FileStore, StoredFile } from "@/lib/storage/types";
 
 import { enqueueQualifying, planFromPage, prepareNext, recordResult, statusCounts } from "../queue";
+import { listApplications } from "../repo";
 
 /** The made-up signed-in person these tests act as. */
 const USER = "user-a";
@@ -204,6 +205,26 @@ describe("prepareNext", () => {
     expect(
       later.kind === "job" && first.kind === "job" && later.applicationId === first.applicationId,
     ).toBe(true);
+  });
+
+  it("with real submission on, parks a form abandoned mid-fill instead of trying it again", async () => {
+    const db = await setUp({ target_roles: "Backend Engineer" });
+    await enqueueQualifying(db, USER);
+    const queuedAtStart = (await statusCounts(db, USER))["queued"] ?? 0;
+    expect((await prepareNext(db, null, fetcher, now)).kind).toBe("job");
+
+    process.env["ALLOW_REAL_SUBMIT"] = "true";
+    try {
+      await prepareNext(db, null, fetcher, new Date(now.getTime() + 16 * 60_000));
+    } finally {
+      Reflect.deleteProperty(process.env, "ALLOW_REAL_SUBMIT");
+    }
+
+    const parked = await listApplications(db, "parked", USER);
+    expect(parked).toHaveLength(1);
+    expect(parked[0]?.parkReason).toBe("submit_unconfirmed");
+    // The abandoned one was not handed out again.
+    expect((await statusCounts(db, USER))["queued"] ?? 0).toBeLessThan(queuedAtStart);
   });
 
   it("says the queue is empty when nobody has anything queued", async () => {

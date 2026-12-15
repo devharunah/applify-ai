@@ -1,0 +1,61 @@
+# The application worker, hosted. Every 30 minutes it asks the live app for queued forms and
+# fills them, until the queue is empty or its time budget is used. Nothing else runs the worker
+# against the live site.
+#
+# Needs the repository secret WORKER_TOKEN (the same value as the Worker's own WORKER_TOKEN).
+# Without it this job skips and stays green.
+#
+# Dry-run by default: forms are filled and photographed, submit is never pressed. Real
+# submission needs the repository variable ALLOW_REAL_SUBMIT=true, which deploy.yml also passes
+# to the web app; both sides must agree before submit is pressed.
+#
+# The log of a public repository is public: the worker logs outcomes only, never job titles.
+name: Apply
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One worker at a time. A run still filling forms is never cancelled by the next.
+concurrency:
+  group: apply-worker
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      WORKER_TOKEN: ${{ secrets.WORKER_TOKEN }}
+      APP_URL: ${{ vars.APP_URL || 'https://applify-ai.terrell-eff.workers.dev' }}
+      ALLOW_REAL_SUBMIT: ${{ vars.ALLOW_REAL_SUBMIT }}
+      # Stops taking new forms after 25 minutes, well inside the 40-minute limit, so no form
+      # is cut off halfway.
+      WORKER_MAX_MINUTES: "25"
+      WORKER_SPACING_SECONDS: "60"
+      WORKER_PUBLIC_LOG: "true"
+    steps:
+      - name: Check the worker token is set
+        id: gate
+        run: |
+          if [ -z "$WORKER_TOKEN" ]; then
+            echo "::notice::The WORKER_TOKEN repository secret is not set; skipping."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.skip != 'true'
+      - uses: ./.github/actions/setup
+        if: steps.gate.outputs.skip != 'true'
+      - name: Install the browser
+        if: steps.gate.outputs.skip != 'true'
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Is the app awake?
+        if: steps.gate.outputs.skip != 'true'
+        run: curl -fsS --retry 5 --retry-delay 5 --retry-all-errors "$APP_URL/api/health" > /dev/null
+      - name: Fill queued forms
+        if: steps.gate.outputs.skip != 'true'
+        run: pnpm worker

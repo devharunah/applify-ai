@@ -20,6 +20,10 @@ async function main() {
   );
   const spacing = Number(process.env["WORKER_SPACING_SECONDS"] || 90);
   const practice = process.env["WORKER_PRACTICE"] === "true";
+  const publicLog = process.env["WORKER_PUBLIC_LOG"] === "true";
+  // A hosted run has a time limit. Stop taking new forms well before it, so no form is cut off.
+  const budgetMinutes = Number(process.env["WORKER_MAX_MINUTES"] || 0);
+  const stopAt = budgetMinutes > 0 ? Date.now() + budgetMinutes * 60_000 : Number.POSITIVE_INFINITY;
   // Practice mode never submits, whatever else is set.
   const allowSubmit = !practice && process.env["ALLOW_REAL_SUBMIT"] === "true";
   if (practice)
@@ -33,6 +37,10 @@ async function main() {
 
   try {
     for (;;) {
+      if (Date.now() >= stopAt) {
+        log(`Time budget of ${budgetMinutes} minutes used; the next run carries on.`);
+        break;
+      }
       const context = await browser.newContext();
       if (practice) await servePracticeForms(context);
       const outcome = await processOne(api, context, { allowSubmit }).finally(() =>
@@ -43,7 +51,8 @@ async function main() {
         log(`Nothing more to do (${outcome.reason}).`);
         break;
       }
-      log(`${outcome.outcome}: ${outcome.title}`);
+      // A hosted run's log is public: there it says what happened, never which job.
+      log(publicLog ? outcome.outcome : `${outcome.outcome}: ${outcome.title}`);
       await new Promise((resolve) => setTimeout(resolve, spacingMs(spacing)));
     }
   } finally {
