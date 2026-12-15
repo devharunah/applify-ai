@@ -51,6 +51,8 @@ jobs:
       - name: Build and deploy
         id: deploy
         if: steps.gate.outputs.skip != 'true'
+        env:
+          ALLOW_REAL_SUBMIT: ${{ vars.ALLOW_REAL_SUBMIT }}
         run: |
           # Without pipefail a failed deploy is hidden by `tee` and the job goes green.
           set -o pipefail
@@ -64,7 +66,14 @@ jobs:
             echo "::error::The deploy token cannot see the R2 bucket (it sees $(echo "$buckets" | grep -c 'name:' || true) buckets). Check that CLOUDFLARE_ACCOUNT_ID is the account that owns the bucket and that the token has Workers R2 Storage: Edit."
             exit 1
           fi
-          pnpm exec opennextjs-cloudflare deploy | tee deploy.log
+          # Real submission is off unless the repository variable ALLOW_REAL_SUBMIT is exactly
+          # "true". The same variable switches the hosted worker (apply.yml), so both sides agree.
+          submit_flag=()
+          if [ "${ALLOW_REAL_SUBMIT}" = "true" ]; then
+            submit_flag=(--var "ALLOW_REAL_SUBMIT:true")
+            echo "::warning::Real submission is ON for this deploy."
+          fi
+          pnpm exec opennextjs-cloudflare deploy "${submit_flag[@]}" | tee deploy.log
           url=$(grep -o 'https://[a-zA-Z0-9.-]*\.workers\.dev' deploy.log | head -1)
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "Deployed: $url" >> "$GITHUB_STEP_SUMMARY"

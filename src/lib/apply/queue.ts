@@ -97,7 +97,7 @@ export async function enqueueQualifying(
 const startOfDay = (now: Date) =>
   new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
 
-/** A worker that died mid-form leaves a row "filling". After this long it goes back in the queue. */
+/** How long a row may stay "filling" before its worker is taken to have stopped. */
 const STALE_FILLING_MS = 15 * 60 * 1000;
 
 /** How many forms this person has had filled (or being filled) since midnight UTC. */
@@ -115,16 +115,23 @@ export async function sentToday(db: Db, now: Date, userId: string): Promise<numb
   return row?.value ?? 0;
 }
 
+/**
+ * A worker that stopped mid-form (a crash, or a hosted run cut off at its time limit) leaves a
+ * row "filling". In dry-run it goes back in the queue. With real submission on, the worker may
+ * already have pressed submit, and submit is never pressed twice, so it is parked for a person.
+ */
 async function requeueAbandoned(db: Db, now: Date) {
+  const stale = and(
+    eq(applications.status, "filling"),
+    lt(applications.updatedAt, new Date(now.getTime() - STALE_FILLING_MS)),
+  );
+  const next = realSubmitEnabled()
+    ? { status: "parked" as const, parkReason: "submit_unconfirmed" satisfies ParkReason }
+    : { status: "queued" as const };
   await db
     .update(applications)
-    .set({ status: "queued", updatedAt: now })
-    .where(
-      and(
-        eq(applications.status, "filling"),
-        lt(applications.updatedAt, new Date(now.getTime() - STALE_FILLING_MS)),
-      ),
-    );
+    .set({ ...next, updatedAt: now })
+    .where(stale);
 }
 
 /** People with something queued, longest-waiting first, so nobody's queue starves another's. */
