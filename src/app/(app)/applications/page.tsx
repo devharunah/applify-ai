@@ -11,7 +11,7 @@ import {
 } from "@/lib/apply/repo";
 import { requireUser } from "@/lib/auth/current-user";
 import { getDb } from "@/lib/db";
-import { isPaused, realSubmitEnabled } from "@/lib/settings";
+import { isPaused, maySubmitFor } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 
@@ -43,10 +43,11 @@ export default async function ApplicationsPage({
   const filter = isStatus(status) ? status : undefined;
   const { id: userId } = await requireUser();
   const db = await getDb();
-  const [counts, rows, paused] = await Promise.all([
+  const [counts, rows, paused, sending] = await Promise.all([
     statusCounts(db, userId),
     listApplications(db, filter, userId),
     isPaused(db, userId),
+    maySubmitFor(db, userId),
   ]);
   const total = Object.values(counts).reduce((sum, value) => sum + value, 0);
 
@@ -58,10 +59,16 @@ export default async function ApplicationsPage({
       />
 
       {paused ? <Notice tone="warn">Applying is paused. Resume it in Settings.</Notice> : null}
-      {realSubmitEnabled() ? (
+      {sending ? (
         <Notice tone="danger">Real submission is ON: forms are sent to employers.</Notice>
       ) : (
-        <Notice tone="neutral">Dry-run: forms are filled and photographed, never sent.</Notice>
+        <Notice tone="neutral">
+          Dry-run: forms are filled and photographed, never sent. Turn on sending in{" "}
+          <Link href="/settings" className="text-primary hover:underline">
+            Settings
+          </Link>
+          .
+        </Notice>
       )}
 
       <div

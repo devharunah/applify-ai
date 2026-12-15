@@ -10,7 +10,7 @@ import {
 import { requireUser } from "@/lib/auth/current-user";
 import { getDb } from "@/lib/db";
 import { listLaterAnswers } from "@/lib/questions/repo";
-import { isPaused, realSubmitEnabled } from "@/lib/settings";
+import { isPaused, realSubmitEnabled, sendsForReal } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 
@@ -20,8 +20,13 @@ export default async function SettingsPage({
   const { deleted, error } = await searchParams;
   const { id: userId } = await requireUser();
   const db = await getDb();
-  const [paused, saved] = await Promise.all([isPaused(db, userId), listLaterAnswers(db, userId)]);
+  const [paused, saved, mine] = await Promise.all([
+    isPaused(db, userId),
+    listLaterAnswers(db, userId),
+    sendsForReal(db, userId),
+  ]);
   const real = realSubmitEnabled();
+  const sending = real && mine;
 
   return (
     <>
@@ -56,17 +61,38 @@ export default async function SettingsPage({
       </Card>
 
       <Card className="mt-4">
-        <h2 className="text-base font-medium text-ink">
-          Sending{" "}
-          <Badge tone={real ? "danger" : "neutral"}>
-            {real ? "Real submission ON" : "Dry-run"}
-          </Badge>
-        </h2>
-        <p className="mt-1 text-sm text-ink-muted" data-testid="submit-mode">
-          {real
-            ? "This server allows real submission. Forms are sent to employers when the worker allows it too."
-            : "Forms are filled and photographed, and submit is never pressed. Real submission needs ALLOW_REAL_SUBMIT=true on both the web app and the worker; it cannot be switched on from this page."}
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="max-w-xl">
+            <h2 className="text-base font-medium text-ink">
+              Send applications to employers{" "}
+              <Badge tone={sending ? "danger" : "neutral"}>{sending ? "On" : "Dry-run"}</Badge>
+            </h2>
+            <p className="mt-1 text-sm text-ink-muted" data-testid="submit-mode">
+              {!real
+                ? "Forms are filled and photographed, and submit is never pressed: real submission is switched off on this server."
+                : sending
+                  ? "Forms are filled, photographed and sent to employers. Submit is pressed once per job and never retried."
+                  : "Forms are filled and photographed, and submit is never pressed. Turn this on to send them."}
+            </p>
+          </div>
+          {real ? (
+            <form action="/api/settings/send" method="post">
+              <input type="hidden" name="send" value={mine ? "no" : "yes"} />
+              <button
+                type="submit"
+                role="switch"
+                aria-checked={mine}
+                aria-label="Send applications to employers"
+                className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors ${mine ? "border-danger bg-danger" : "border-hairline-strong bg-surface-3"}`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`inline-block h-5 w-5 rounded-full bg-ink shadow transition-transform ${mine ? "translate-x-6" : "translate-x-1"}`}
+                />
+              </button>
+            </form>
+          ) : null}
+        </div>
       </Card>
 
       <Card className="mt-4">

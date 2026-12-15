@@ -51,7 +51,7 @@ and `docs/05-build-workflow.md` for the work items and the merge-on-green loop.
 - Never guess a legal or factual answer. Park the job instead.
 - Never solve or bypass a CAPTCHA. Park the job instead.
 - Never automate LinkedIn or Indeed.
-- Real submission is off unless `ALLOW_REAL_SUBMIT=true` for both the web app and the worker. On the live site both come from the GitHub repository variable `ALLOW_REAL_SUBMIT`. Tests never set it.
+- Real submission is off unless `ALLOW_REAL_SUBMIT=true` for both the web app and the worker. On the live site both come from the GitHub repository variable `ALLOW_REAL_SUBMIT`. Even then a person's forms are sent only after they turn on "Send applications to employers" in Settings (`maySubmitFor`). Tests never set it.
 - Submit is pressed once and never retried. An unconfirmed submit is never offered a retry.
 - Tests and the demo never open a real job site: they serve `fixtures/forms/` in its place.
 - The worker is only ever sent to a job site's own host. A feed entry pointing elsewhere is parked.

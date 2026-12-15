@@ -164,6 +164,8 @@ test("settings: pause stops the worker, and delete-my-data removes everything", 
 }) => {
   await page.goto("/settings");
   await expect(page.getByTestId("submit-mode")).toContainText("submit is never pressed");
+  // Tests never allow real submission, so there is no switch to turn it on.
+  await expect(page.getByRole("switch", { name: "Send applications to employers" })).toHaveCount(0);
   await expect(page.getByTestId("later-answers")).toContainText(
     "Do you hold an active security clearance?",
   );

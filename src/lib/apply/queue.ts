@@ -7,7 +7,7 @@ import type { FeedFetcher, Platform } from "@/lib/jobs/types";
 import { getProfile } from "@/lib/profile/repo";
 import { getAnswers } from "@/lib/questions/repo";
 import { isQuestionnaireComplete } from "@/lib/questions/validate";
-import { isPaused, realSubmitEnabled } from "@/lib/settings";
+import { isPaused, maySubmitFor, realSubmitEnabled } from "@/lib/settings";
 import type { FileStore } from "@/lib/storage/types";
 
 import { greenhouseFormUrl, greenhouseQuestionsUrl, parseGreenhouseQuestions } from "./greenhouse";
@@ -292,7 +292,7 @@ async function prepareFor(
         companyName: next.companyName,
         fields: null,
         resumeFilename: stored.resumeFilename ?? "resume.pdf",
-        submit: realSubmitEnabled(),
+        submit: await maySubmitFor(db, userId),
       };
     }
 
@@ -347,7 +347,7 @@ async function prepareFor(
       companyName: next.companyName,
       fields: plan.fields,
       resumeFilename: stored.resumeFilename ?? "resume.pdf",
-      submit: realSubmitEnabled(),
+      submit: await maySubmitFor(db, userId),
     };
   }
 }
