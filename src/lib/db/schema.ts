@@ -1,5 +1,6 @@
 import {
   boolean,
+  index,
   integer,
   jsonb,
   pgEnum,
@@ -184,3 +185,25 @@ export const applicationAnswers = pgTable("application_answers", {
   source: text("source").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+export const activityStatusEnum = pgEnum("activity_status", ["started", "done", "failed"]);
+
+/**
+ * What the app is doing and has done, for the Activity page: one row per step of a run, and one
+ * per form the worker handles. `userId` null marks a shared step (finding or refreshing jobs),
+ * which everyone may see; anything about a person's own jobs carries their id.
+ */
+export const activity = pgTable(
+  "activity",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id"),
+    runId: text("run_id").notNull(),
+    step: text("step").notNull(),
+    status: activityStatusEnum("status").notNull(),
+    message: text("message").notNull(),
+    detail: jsonb("detail"),
+    ...timestamps,
+  },
+  (table) => [index("activity_user_idx").on(table.userId, table.createdAt)],
+);

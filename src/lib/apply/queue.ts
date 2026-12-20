@@ -1,5 +1,6 @@
 import { and, asc, count, desc, eq, gte, inArray, lt, min, notInArray, sql } from "drizzle-orm";
 
+import { markStep } from "@/lib/activity";
 import type { AiClient } from "@/lib/ai";
 import type { Db } from "@/lib/db";
 import { applicationAnswers, applications, companies, jobMatches, jobs } from "@/lib/db/schema";
@@ -12,6 +13,7 @@ import type { FileStore } from "@/lib/storage/types";
 
 import { greenhouseFormUrl, greenhouseQuestionsUrl, parseGreenhouseQuestions } from "./greenhouse";
 import { planApplication } from "./plan";
+import { reasonText } from "./repo";
 import type { FillPlan, FormField, ParkReason, PlannedField } from "./types";
 
 /** Job sites whose forms the worker can fill today. Others are found and scored but not queued. */
@@ -216,6 +218,36 @@ async function finish(
     .update(applications)
     .set({ status, parkReason: reason ?? null, parkQuestion: question ?? null, updatedAt: now })
     .where(eq(applications.id, applicationId));
+  await noteApplication(db, applicationId, status === "failed" ? "failed" : "done", (job) =>
+    status === "parked"
+      ? `Parked ${job}: ${reasonText(reason ?? null) ?? "it needs you"}.`
+      : `Could not prepare ${job}.`,
+  );
+}
+
+/**
+ * Shows what happened to one application on its owner's Activity page. Each application is its
+ * own line, keyed by its id, that goes from "filling" to its outcome.
+ */
+async function noteApplication(
+  db: Db,
+  applicationId: string,
+  status: "started" | "done" | "failed",
+  message: (job: string) => string,
+): Promise<void> {
+  const [row] = await db
+    .select({ userId: applications.userId, title: jobs.title, company: companies.name })
+    .from(applications)
+    .innerJoin(jobs, eq(jobs.id, applications.jobId))
+    .innerJoin(companies, eq(companies.id, jobs.companyId))
+    .where(eq(applications.id, applicationId));
+  if (!row) return;
+  await markStep(
+    db,
+    { userId: row.userId, runId: applicationId, step: "apply" },
+    status,
+    message(`${row.title} at ${row.company}`),
+  );
 }
 
 export type NextJob =
@@ -260,6 +292,14 @@ export async function prepareNext(
   return { kind: "idle", reason };
 }
 
+/** Hands a form to the worker, and shows on the owner's Activity page that it is being filled. */
+async function handOut(db: Db, job: Extract<NextJob, { kind: "job" }>): Promise<NextJob> {
+  await noteApplication(db, job.applicationId, "started", (name) =>
+    job.submit ? `Filling and sending the form for ${name}…` : `Filling the form for ${name}…`,
+  );
+  return job;
+}
+
 async function prepareFor(
   db: Db,
   ai: AiClient | null,
@@ -283,7 +323,7 @@ async function prepareFor(
 
     const pageUrl = trustedFormUrl(next.platform, next.applyUrl);
     if (pageUrl) {
-      return {
+      return handOut(db, {
         kind: "job",
         applicationId: next.id,
         platform: next.platform,
@@ -293,7 +333,7 @@ async function prepareFor(
         fields: null,
         resumeFilename: stored.resumeFilename ?? "resume.pdf",
         submit: await maySubmitFor(db, userId),
-      };
+      });
     }
 
     const source = FORM_SOURCES[next.platform];
@@ -338,7 +378,7 @@ async function prepareFor(
       continue;
     }
 
-    return {
+    return handOut(db, {
       kind: "job",
       applicationId: next.id,
       platform: next.platform,
@@ -348,7 +388,7 @@ async function prepareFor(
       fields: plan.fields,
       resumeFilename: stored.resumeFilename ?? "resume.pdf",
       submit: await maySubmitFor(db, userId),
-    };
+    });
   }
 }
 
@@ -436,6 +476,7 @@ export async function recordResult(
   // "submitted" is only believed when this server allows real submission.
   if (result.outcome === "submitted" && !realSubmitEnabled()) return false;
   const done = result.outcome === "filled" || result.outcome === "submitted";
+  const reason = reasonText(result.parkReason ?? null);
   const status = result.outcome === "filled" ? "dry_run" : result.outcome;
 
   await db
@@ -450,6 +491,18 @@ export async function recordResult(
     })
     .where(eq(applications.id, held.id));
 
+  await noteApplication(db, held.id, result.outcome === "failed" ? "failed" : "done", (job) => {
+    switch (result.outcome) {
+      case "submitted":
+        return `Sent your application for ${job}.`;
+      case "filled":
+        return `Filled the form for ${job}. Dry run: it was not sent.`;
+      case "parked":
+        return `Parked ${job}: ${reason ?? "it needs you"}.`;
+      case "failed":
+        return `Could not fill the form for ${job}. It will not be tried again by itself.`;
+    }
+  });
   return true;
 }
 
