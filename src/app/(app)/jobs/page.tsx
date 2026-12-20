@@ -10,6 +10,7 @@ import {
 } from "@/components/ui";
 import { requireUser } from "@/lib/auth/current-user";
 import { getDb } from "@/lib/db";
+import { discoveredCount } from "@/lib/jobs/discover";
 import { jobCountsByCompany } from "@/lib/jobs/repo";
 import { FILTER_LABELS, type FilterResult } from "@/lib/match/filters";
 import { filterCounts } from "@/lib/match/run-filters";
@@ -50,12 +51,13 @@ export default async function JobsPage({
   const showWeak = all === "1";
   const { id: userId } = await requireUser();
   const db = await getDb();
-  const [companies, verdicts, ranked, answers, scoredTotal] = await Promise.all([
+  const [companies, verdicts, ranked, answers, scoredTotal, discovered] = await Promise.all([
     jobCountsByCompany(db),
     filterCounts(db, userId),
     listRankedJobs(db, userId, 50, showWeak ? 0 : WEAK_MATCH),
     getAnswers(db, userId),
     scoredCount(db, userId),
+    discoveredCount(db),
   ]);
   const total = companies.reduce((sum, company) => sum + company.jobs, 0);
   const threshold = Number(answers["min_match_score"] ?? 75);
@@ -111,6 +113,20 @@ export default async function JobsPage({
               {total}
             </span>{" "}
             open jobs across {companies.length} companies
+            {discovered > 0 ? (
+              <span data-testid="discovered">
+                {" "}
+                ({discovered} found through{" "}
+                <a href="https://himalayas.app" className="text-primary hover:underline">
+                  Himalayas
+                </a>{" "}
+                and{" "}
+                <a href="https://remotive.com" className="text-primary hover:underline">
+                  Remotive
+                </a>
+                )
+              </span>
+            ) : null}
             {unscored > 0 ? (
               <>
                 {" · "}
