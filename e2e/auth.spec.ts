@@ -14,9 +14,9 @@ test.describe("signed out", () => {
     expect((await request.post("/api/jobs/refresh")).status()).toBe(401);
   });
 
-  test("a forged session cookie does not get in", async ({ page, context }) => {
+  test("a forged session cookie does not get in", async ({ page, context, baseURL }) => {
     await context.addCookies([
-      { name: "better-auth.session_token", value: "forged.value", url: "http://localhost:3000" },
+      { name: "better-auth.session_token", value: "forged.value", url: baseURL ?? "" },
     ]);
     await page.goto("/jobs");
     await expect(page).toHaveURL(/\/login$/);
@@ -57,9 +57,9 @@ test.describe("signed out", () => {
     await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
   });
 
-  test("a short password is refused at sign-up", async ({ request }) => {
+  test("a short password is refused at sign-up", async ({ request, baseURL }) => {
     const response = await request.post("/api/auth/sign-up/email", {
-      headers: { origin: "http://localhost:3000" },
+      headers: { origin: baseURL ?? "" },
       data: { name: "Short", email: `short+${Date.now()}@example.com`, password: "short" },
     });
     expect(response.status()).toBe(400);

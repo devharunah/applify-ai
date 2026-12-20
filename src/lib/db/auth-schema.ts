@@ -14,6 +14,21 @@ export const user = pgTable("user", {
   image: text("image"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  /**
+   * Ours, not Better Auth's: it never writes this column, so sign-up cannot set it. "admin" may
+   * invite people (`src/lib/auth/members.ts`). The first account becomes the admin.
+   */
+  role: text("role", { enum: ["admin", "member"] })
+    .notNull()
+    .default("member"),
+});
+
+/** Emails an admin has invited who have not made an account yet. Signing up uses the invite. */
+export const invites = pgTable("invites", {
+  id: text("id").primaryKey(),
+  email: text("email").notNull().unique(),
+  invitedBy: text("invited_by").references(() => user.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 export const session = pgTable(

@@ -196,6 +196,10 @@ through Web Crypto (`src/lib/auth/password.ts`) because Better Auth's default sc
 Cloudflare Worker's CPU limit. Email verification is off: Resend's shared sender only reaches the
 Resend account owner until a domain is verified.
 
+Who may sign up: anyone an admin invited on the Members page (`src/lib/auth/members.ts`, the
+`invites` table), plus any email in `SIGNUP_ALLOWED_EMAILS`. The first account is the admin; the
+`role` column on `user` is ours, never written by Better Auth, so sign-up cannot set it.
+
 ## What the harness adds
 
 `.claude/` carries subagents, slash commands, skills, rules and hooks, vendored from

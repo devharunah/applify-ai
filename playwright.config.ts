@@ -1,6 +1,9 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const isCI = Boolean(process.env["CI"]);
+// E2E_PORT moves the test server off 3000 when something else is already using it.
+const port = process.env["E2E_PORT"] || "3000";
+const origin = `http://localhost:${port}`;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -14,12 +17,12 @@ export default defineConfig({
   globalSetup: "./e2e/global-setup.ts",
   use: {
     ...devices["Desktop Chrome"],
-    baseURL: "http://localhost:3000",
+    baseURL: origin,
     storageState: "local-data/e2e-auth.json",
   },
   webServer: {
     command: "pnpm build && pnpm start",
-    url: "http://localhost:3000/api/health",
+    url: `${origin}/api/health`,
     timeout: 180_000,
     reuseExistingServer: !isCI,
     // No connection string here on purpose: the tests run on a throwaway embedded Postgres.
@@ -38,7 +41,8 @@ export default defineConfig({
       // Made-up values: they only guard this throwaway test server.
       WORKER_TOKEN: "local-test-worker-token",
       BETTER_AUTH_SECRET: "e2e-only-secret-for-the-throwaway-test-server-0123456789",
-      BETTER_AUTH_URL: "http://localhost:3000",
+      BETTER_AUTH_URL: origin,
+      PORT: port,
       // Tests sign in more often than the production rate limit allows.
       DISABLE_AUTH_RATE_LIMIT: "true",
     },

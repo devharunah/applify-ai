@@ -12,7 +12,9 @@ const normalise = (email: string) => email.trim().toLowerCase();
  * and every account can spend the OpenAI key, so there only listed people may join. On a
  * laptop, in tests and in the demo, anyone may.
  */
-export function mayRegister(email: string, policy: SignupPolicy): boolean {
+export function mayRegister(email: string, policy: SignupPolicy, invited = false): boolean {
+  // An admin invited this person from the Members page.
+  if (invited) return true;
   const list = (policy.allowed ?? "").split(",").map(normalise).filter(Boolean);
   if (list.length > 0) return list.includes(normalise(email));
   return !policy.requireAllowlist;
