@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import type { AiClient } from "@/lib/ai";
+
 import {
   TOOL_LABELS,
   TOOL_NAMES,
@@ -145,13 +147,31 @@ export async function runAssistant(
     reply = "";
     for (let round = 0; round <= MAX_TOOL_CALLS; round += 1) {
       const lastRound = round === MAX_TOOL_CALLS;
-      const decision = await ctx.ai.structured({
-        model: "smart",
-        name: "assistant_decision",
-        system: ASSISTANT_SYSTEM_PROMPT,
-        user: `${transcript.join("\n\n")}${lastRound ? "\n\nNo more tools: reply now with what you have." : ""}`,
-        schema: decisionSchema,
-      });
+      const ask = () =>
+        (ctx.ai as AiClient).structured({
+          model: "smart",
+          name: "assistant_decision",
+          system: ASSISTANT_SYSTEM_PROMPT,
+          user: `${transcript.join("\n\n")}${lastRound ? "\n\nNo more tools: reply now with what you have." : ""}`,
+          schema: decisionSchema,
+        });
+      // One unreadable answer gets one more try; a second ends the message with what was done.
+      const decision = await ask()
+        .catch(() => ask())
+        .catch((error: unknown) => {
+          console.error(
+            "Assistant decision failed",
+            error instanceof Error ? error.message : error,
+          );
+          return null;
+        });
+      if (!decision) {
+        reply =
+          stepNumber > 0
+            ? "I did the steps above, then lost my train of thought. Ask again to carry on."
+            : "I could not work that out. Try asking another way.";
+        break;
+      }
       if (decision.action === "reply" || lastRound) {
         reply = decision.reply.trim() || "Done.";
         break;

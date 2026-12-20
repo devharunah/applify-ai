@@ -218,11 +218,15 @@ async function finish(
     .update(applications)
     .set({ status, parkReason: reason ?? null, parkQuestion: question ?? null, updatedAt: now })
     .where(eq(applications.id, applicationId));
-  await noteApplication(db, applicationId, status === "failed" ? "failed" : "done", (job) =>
-    status === "parked"
-      ? `Parked ${job}: ${reasonText(reason ?? null) ?? "it needs you"}.`
-      : `Could not prepare ${job}.`,
-  );
+  if (status === "parked") {
+    await noteApplication(
+      db,
+      applicationId,
+      "done",
+      (job) => `Parked ${job}: ${reasonText(reason ?? null) ?? "it needs you"}.`,
+      true,
+    );
+  }
 }
 
 /**
@@ -234,6 +238,7 @@ async function noteApplication(
   applicationId: string,
   status: "started" | "done" | "failed",
   message: (job: string) => string,
+  attention = false,
 ): Promise<void> {
   const [row] = await db
     .select({ userId: applications.userId, title: jobs.title, company: companies.name })
@@ -247,6 +252,7 @@ async function noteApplication(
     { userId: row.userId, runId: applicationId, step: "apply" },
     status,
     message(`${row.title} at ${row.company}`),
+    attention,
   );
 }
 
@@ -491,18 +497,25 @@ export async function recordResult(
     })
     .where(eq(applications.id, held.id));
 
-  await noteApplication(db, held.id, result.outcome === "failed" ? "failed" : "done", (job) => {
-    switch (result.outcome) {
-      case "submitted":
-        return `Sent your application for ${job}.`;
-      case "filled":
-        return `Filled the form for ${job}. Dry run: it was not sent.`;
-      case "parked":
-        return `Parked ${job}: ${reason ?? "it needs you"}.`;
-      case "failed":
-        return `Could not fill the form for ${job}. It will not be tried again by itself.`;
-    }
-  });
+  const parked = result.outcome === "parked";
+  await noteApplication(
+    db,
+    held.id,
+    result.outcome === "failed" ? "failed" : "done",
+    (job) => {
+      switch (result.outcome) {
+        case "submitted":
+          return `Sent your application for ${job}.`;
+        case "filled":
+          return `Filled the form for ${job}. Dry run: it was not sent.`;
+        case "parked":
+          return `Parked ${job}: ${reason ?? "it needs you"}.`;
+        case "failed":
+          return `Could not fill the form for ${job}. It will not be tried again by itself.`;
+      }
+    },
+    parked,
+  );
   return true;
 }
 

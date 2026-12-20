@@ -216,6 +216,29 @@ describe("the assistant", () => {
     expect(events.some((event) => event.type === "step" && event.status === "failed")).toBe(true);
   });
 
+  it("tries an unreadable answer once more, and after two keeps the steps already done", async () => {
+    const db = await setUp();
+    let calls = 0;
+    const flaky: AiClient = {
+      async structured<T>(request: StructuredRequest<T>) {
+        calls += 1;
+        if (calls === 1) return request.schema.parse({ action: "get_status", reply: "", ...none });
+        throw new Error("Unexpected non-whitespace character after JSON");
+      },
+    };
+    const events: AssistantEvent[] = [];
+    const reply = await runAssistant(ctx(db, flaky), [], "how am I doing?", (event) =>
+      events.push(event),
+    );
+
+    expect(calls).toBe(3);
+    expect(reply).toContain("I did the steps above");
+    expect(events.filter((event) => event.type === "step" && event.status === "done")).toHaveLength(
+      1,
+    );
+    expect(events.at(-1)).toEqual({ type: "done" });
+  });
+
   it("keeps each person's chat apart, and clears it", async () => {
     const db = await createLocalDb();
     await saveMessage(db, "user-a", { role: "user", content: "hi" });

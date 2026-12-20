@@ -16,6 +16,34 @@ export function toStrictJsonSchema(schema: z.ZodType): Record<string, unknown> {
   return jsonSchema;
 }
 
+/**
+ * The first complete JSON object in the model's text. A model sometimes answers twice in one
+ * response (two objects back to back); the first is the one that follows the request.
+ */
+export function firstJsonObject(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch (error) {
+    const start = text.indexOf("{");
+    if (start < 0) throw error;
+    let depth = 0;
+    let inString = false;
+    for (let index = start; index < text.length; index += 1) {
+      const char = text[index];
+      if (inString) {
+        if (char === "\\") index += 1;
+        else if (char === '"') inString = false;
+      } else if (char === '"') inString = true;
+      else if (char === "{") depth += 1;
+      else if (char === "}") {
+        depth -= 1;
+        if (depth === 0) return JSON.parse(text.slice(start, index + 1));
+      }
+    }
+    throw error;
+  }
+}
+
 export function createOpenAiClient(apiKey: string): AiClient {
   // A stuck call must not hold an upload open for minutes; one retry covers a dropped connection.
   const client = new OpenAI({ apiKey, timeout: 60_000, maxRetries: 1 });
@@ -43,7 +71,7 @@ export function createOpenAiClient(apiKey: string): AiClient {
       });
 
       // Never trust the model's JSON: parse it with the same schema it was asked to follow.
-      return request.schema.parse(JSON.parse(response.output_text));
+      return request.schema.parse(firstJsonObject(response.output_text));
     },
   };
 }

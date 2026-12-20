@@ -11,6 +11,7 @@ interface Entry {
   status: "started" | "done" | "failed";
   message: string;
   shared: boolean;
+  attention: boolean;
   at: string;
 }
 
@@ -19,7 +20,17 @@ type Next = "discover" | "refresh" | "filter" | "score" | "queue" | null;
 const QUICK_MS = 3_000;
 const SLOW_MS = 30_000;
 
-function StatusIcon({ status }: { status: Entry["status"] }) {
+function StatusIcon({ status, attention }: { status: Entry["status"]; attention: boolean }) {
+  if (status === "done" && attention) {
+    return (
+      <span
+        aria-label="Needs you"
+        className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-warn text-[10px] font-bold text-canvas"
+      >
+        !
+      </span>
+    );
+  }
   if (status === "started") {
     return (
       <span
@@ -135,7 +146,7 @@ export function ActivityFeed({
         <ol className="divide-y divide-hairline" data-testid="activity">
           {entries.map((entry) => (
             <li key={entry.id} className="flex gap-3 py-2.5" data-status={entry.status}>
-              <StatusIcon status={entry.status} />
+              <StatusIcon status={entry.status} attention={entry.attention} />
               <div className="min-w-0 flex-1">
                 <p className="text-sm text-ink">{entry.message}</p>
                 <p className="text-xs text-ink-tertiary">
