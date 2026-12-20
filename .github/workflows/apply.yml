@@ -2,6 +2,11 @@
 # fills them, until the queue is empty or its time budget is used. Nothing else runs the worker
 # against the live site.
 #
+# On the hour it first asks the app to run the job search for everyone (find companies, read
+# their boards, filter, score, queue), one step per request, through /api/worker/pipeline. Each
+# step is recorded on each person's Activity page. "Run now" in the app starts this job with
+# skip_pipeline, because the app has just done those steps itself.
+#
 # Needs the repository secret WORKER_TOKEN (the same value as the Worker's own WORKER_TOKEN).
 # Without it this job skips and stays green.
 #
@@ -14,8 +19,15 @@ name: Apply
 
 on:
   schedule:
-    - cron: "*/30 * * * *"
+    # On the hour: search for jobs, then fill forms. Half past: fill forms only.
+    - cron: "0 * * * *"
+    - cron: "30 * * * *"
   workflow_dispatch:
+    inputs:
+      skip_pipeline:
+        description: "Only fill forms; skip finding and scoring jobs"
+        required: false
+        default: "false"
 
 permissions:
   contents: read
@@ -56,6 +68,12 @@ jobs:
       - name: Is the app awake?
         if: steps.gate.outputs.skip != 'true'
         run: curl -fsS --retry 5 --retry-delay 5 --retry-all-errors "$APP_URL/api/health" > /dev/null
+      - name: Find, score and queue jobs
+        if: >-
+          steps.gate.outputs.skip != 'true' &&
+          (github.event.schedule == '0 * * * *' ||
+           (github.event_name == 'workflow_dispatch' && github.event.inputs.skip_pipeline != 'true'))
+        run: node scripts/run-pipeline.mjs
       - name: Fill queued forms
         if: steps.gate.outputs.skip != 'true'
         run: pnpm worker

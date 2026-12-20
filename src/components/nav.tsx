@@ -9,10 +9,11 @@ const items: { href: Route; label: string }[] = [
   { href: "/questions", label: "Questions" },
   { href: "/jobs", label: "Jobs" },
   { href: "/applications", label: "Applications" },
+  { href: "/activity", label: "Activity" },
   { href: "/settings", label: "Settings" },
 ];
 
-export function Nav({ admin = false }: { admin?: boolean }) {
+export function Nav({ admin = false, busy = false }: { admin?: boolean; busy?: boolean }) {
   return (
     <header className="border-b border-hairline">
       <nav className="mx-auto flex max-w-5xl items-center gap-1 px-6 py-3" aria-label="Main">
@@ -30,6 +31,16 @@ export function Nav({ admin = false }: { admin?: boolean }) {
             </Link>
           ),
         )}
+        {busy ? (
+          <Link
+            href="/activity"
+            className="flex items-center gap-1.5 rounded-md px-2 py-1.5 text-xs text-primary"
+            data-testid="running"
+          >
+            <span className="inline-block h-3 w-3 animate-spin rounded-full border-2 border-hairline-strong border-t-primary" />
+            Running…
+          </Link>
+        ) : null}
         <SignOutButton />
       </nav>
     </header>
