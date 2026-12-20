@@ -1,3 +1,4 @@
+import { SubmitButton } from "@/components/submit-button";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 
@@ -52,9 +53,9 @@ export default async function MembersPage({
               className={`${inputClass} w-72`}
             />
           </label>
-          <button type="submit" className={buttonClass}>
+          <SubmitButton className={buttonClass} pendingLabel="Inviting…">
             Invite
-          </button>
+          </SubmitButton>
         </form>
         <p className="mt-5 mb-2 text-sm text-ink-muted">
           Then send them this link. They sign up with the email you invited.
@@ -73,9 +74,12 @@ export default async function MembersPage({
                 <span className="text-ink">{invite.email}</span>
                 <form action="/api/members/remove" method="post">
                   <input type="hidden" name="id" value={invite.id} />
-                  <button type="submit" className="text-xs text-ink-subtle hover:text-danger">
+                  <SubmitButton
+                    className="inline-flex items-center text-xs text-ink-subtle hover:text-danger"
+                    pendingLabel="Withdrawing…"
+                  >
                     Withdraw
-                  </button>
+                  </SubmitButton>
                 </form>
               </li>
             ))}

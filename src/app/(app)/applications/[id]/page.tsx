@@ -1,3 +1,4 @@
+import { SubmitButton } from "@/components/submit-button";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -149,9 +150,9 @@ export default async function ApplicationPage({
                 )}
               </div>
             ))}
-            <button type="submit" className={buttonClass}>
+            <SubmitButton className={buttonClass} pendingLabel="Saving…">
               Save and requeue
-            </button>
+            </SubmitButton>
           </form>
         </Card>
       ) : null}
@@ -165,9 +166,9 @@ export default async function ApplicationPage({
 
       {canRetry ? (
         <form action={`/api/applications/${application.id}/retry`} method="post" className="mb-4">
-          <button type="submit" className={secondaryButtonClass}>
+          <SubmitButton className={secondaryButtonClass} pendingLabel="Requeueing…">
             Try again
-          </button>
+          </SubmitButton>
         </form>
       ) : null}
 

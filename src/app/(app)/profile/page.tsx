@@ -1,3 +1,4 @@
+import { SubmitButton } from "@/components/submit-button";
 import Link from "next/link";
 
 import {
@@ -134,9 +135,9 @@ export default async function ProfilePage({
               </p>
             </div>
             <form action="/api/profile/use-roles" method="post">
-              <button type="submit" className={secondaryButtonClass}>
+              <SubmitButton className={secondaryButtonClass} pendingLabel="Updating your search…">
                 Use these roles
-              </button>
+              </SubmitButton>
             </form>
           </div>
         </Card>
@@ -294,9 +295,9 @@ export default async function ProfilePage({
         </Card>
 
         <div>
-          <button type="submit" className={buttonClass}>
+          <SubmitButton className={buttonClass} pendingLabel="Saving…">
             Save and confirm profile
-          </button>
+          </SubmitButton>
         </div>
       </form>
     </>

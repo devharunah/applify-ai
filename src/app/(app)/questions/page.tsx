@@ -1,3 +1,4 @@
+import { SubmitButton } from "@/components/submit-button";
 import { Card, Notice, PageHeader, buttonClass, inputClass } from "@/components/ui";
 import { requireUser } from "@/lib/auth/current-user";
 import { getDb } from "@/lib/db";
@@ -118,9 +119,9 @@ export default async function QuestionsPage({
         ))}
 
         <div>
-          <button type="submit" className={buttonClass}>
+          <SubmitButton className={buttonClass} pendingLabel="Saving…">
             Save answers
-          </button>
+          </SubmitButton>
         </div>
       </form>
     </>

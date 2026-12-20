@@ -1,3 +1,4 @@
+import { SubmitButton } from "@/components/submit-button";
 import {
   Badge,
   Card,
@@ -53,9 +54,12 @@ export default async function SettingsPage({
           </div>
           <form action="/api/settings/pause" method="post">
             <input type="hidden" name="paused" value={paused ? "no" : "yes"} />
-            <button type="submit" className={paused ? buttonClass : secondaryButtonClass}>
+            <SubmitButton
+              className={paused ? buttonClass : secondaryButtonClass}
+              pendingLabel={paused ? "Resuming…" : "Pausing…"}
+            >
               {paused ? "Resume applying" : "Pause applying"}
-            </button>
+            </SubmitButton>
           </form>
         </div>
       </Card>
@@ -112,9 +116,12 @@ export default async function SettingsPage({
                 </div>
                 <form action="/api/settings/forget-answer" method="post">
                   <input type="hidden" name="id" value={row.id} />
-                  <button type="submit" className="text-xs text-ink-subtle hover:text-danger">
+                  <SubmitButton
+                    className="inline-flex items-center text-xs text-ink-subtle hover:text-danger"
+                    pendingLabel="Forgetting…"
+                  >
                     Forget
-                  </button>
+                  </SubmitButton>
                 </form>
               </li>
             ))}
@@ -141,9 +148,9 @@ export default async function SettingsPage({
             <input type="checkbox" name="account" value="yes" />
             Also delete my account
           </label>
-          <button type="submit" className={secondaryButtonClass}>
+          <SubmitButton className={secondaryButtonClass} pendingLabel="Deleting…">
             Delete everything
-          </button>
+          </SubmitButton>
         </form>
       </Card>
     </>

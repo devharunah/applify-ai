@@ -1,13 +1,7 @@
+import { JobsActions } from "@/components/jobs-actions";
 import Link from "next/link";
 
-import {
-  Badge,
-  Card,
-  Notice,
-  PageHeader,
-  buttonClass,
-  secondaryButtonClass,
-} from "@/components/ui";
+import { Badge, Card, Notice, PageHeader } from "@/components/ui";
 import { requireUser } from "@/lib/auth/current-user";
 import { getDb } from "@/lib/db";
 import { discoveredCount } from "@/lib/jobs/discover";
@@ -134,23 +128,7 @@ export default async function JobsPage({
               </>
             ) : null}
           </p>
-          <div className="flex gap-2">
-            <form action="/api/jobs/refresh" method="post">
-              <button type="submit" className={secondaryButtonClass}>
-                Refresh jobs
-              </button>
-            </form>
-            <form action="/api/jobs/score" method="post">
-              <button type="submit" className={secondaryButtonClass}>
-                Score jobs
-              </button>
-            </form>
-            <form action="/api/applications/queue" method="post">
-              <button type="submit" className={buttonClass}>
-                Queue matches
-              </button>
-            </form>
-          </div>
+          <JobsActions />
         </div>
       </Card>
 
