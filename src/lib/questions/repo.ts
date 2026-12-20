@@ -81,3 +81,27 @@ export async function deleteLaterAnswer(db: Db, id: string, userId: string): Pro
     .delete(answers)
     .where(and(eq(answers.id, id), eq(answers.userId, userId), eq(answers.source, "later")));
 }
+
+/**
+ * Sets only the job titles to search for, leaving every other answer as it is. Used by
+ * "Use these roles" on the profile page. Titles are trimmed, deduplicated and comma-joined.
+ */
+export async function setTargetRoles(db: Db, roles: string[], userId: string): Promise<string> {
+  const seen = new Set<string>();
+  const answer = roles
+    .map((role) => role.replace(/,/g, " ").trim())
+    .filter((role) => role && !seen.has(role.toLowerCase()) && seen.add(role.toLowerCase()))
+    .join(", ");
+  const label =
+    QUESTIONS.find((question) => question.key === "target_roles")?.label ?? "Job titles you want";
+  if (!answer) return "";
+
+  await db
+    .insert(answers)
+    .values({ userId, key: "target_roles", question: label, answer, source: "questionnaire" })
+    .onConflictDoUpdate({
+      target: [answers.userId, answers.key],
+      set: { answer, question: label, updatedAt: new Date() },
+    });
+  return answer;
+}
