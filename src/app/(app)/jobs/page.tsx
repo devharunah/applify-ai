@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import {
   Badge,
   Card,
@@ -15,6 +17,9 @@ import { listRankedJobs, scoredCount } from "@/lib/match/run-scoring";
 import { getAnswers } from "@/lib/questions/repo";
 
 export const dynamic = "force-dynamic";
+
+/** Below this a job is a poor fit; it is listed only on request. */
+const WEAK_MATCH = 40;
 
 function pay(job: { payMin: number | null; payMax: number | null; payCurrency: string | null }) {
   if (job.payMax === null) return null;
@@ -37,16 +42,18 @@ export default async function JobsPage({
     blocked?: string;
     queued?: string;
     queueBlocked?: string;
+    all?: string;
   }>;
 }) {
-  const { refreshed, failed, scored, scoreFailed, blocked, queued, queueBlocked } =
+  const { refreshed, failed, scored, scoreFailed, blocked, queued, queueBlocked, all } =
     await searchParams;
+  const showWeak = all === "1";
   const { id: userId } = await requireUser();
   const db = await getDb();
   const [companies, verdicts, ranked, answers, scoredTotal] = await Promise.all([
     jobCountsByCompany(db),
     filterCounts(db, userId),
-    listRankedJobs(db, userId),
+    listRankedJobs(db, userId, 50, showWeak ? 0 : WEAK_MATCH),
     getAnswers(db, userId),
     scoredCount(db, userId),
   ]);
@@ -135,7 +142,13 @@ export default async function JobsPage({
         <Card className="mt-4">
           <h2 className="mb-1 text-base font-medium text-ink">Best matches</h2>
           <p className="mb-3 text-xs text-ink-tertiary">
-            Jobs scoring {threshold} or more qualify for applying.
+            Jobs scoring {threshold} or more qualify for applying.{" "}
+            <Link
+              href={showWeak ? "/jobs" : "/jobs?all=1"}
+              className="text-primary hover:underline"
+            >
+              {showWeak ? "Hide weaker matches" : `Show weaker matches (below ${WEAK_MATCH})`}
+            </Link>
           </p>
           <ol className="divide-y divide-hairline" data-testid="ranked-jobs">
             {ranked.map((job) => (

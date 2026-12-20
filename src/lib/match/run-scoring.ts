@@ -1,4 +1,4 @@
-import { and, count, desc, eq, isNotNull, isNull } from "drizzle-orm";
+import { and, count, desc, eq, gte, isNotNull, isNull } from "drizzle-orm";
 
 import type { AiClient } from "@/lib/ai";
 import type { Db } from "@/lib/db";
@@ -6,7 +6,7 @@ import { companies, jobMatches, jobs } from "@/lib/db/schema";
 import { getProfile } from "@/lib/profile/repo";
 import { getAnswers } from "@/lib/questions/repo";
 
-import { scoreJob } from "./score";
+import { type WhereTheyWork, countriesOf, scoreJob } from "./score";
 
 export interface ScoringSummary {
   scored: number;
@@ -29,11 +29,20 @@ export async function runScoring(
   const stored = await getProfile(db, userId);
   if (!stored) return { scored: 0, remaining: 0, failed: 0, blocked: "no_profile" };
 
+  const candidate = stored.data;
   const answers = await getAnswers(db, userId);
   const targetRoles = (answers["target_roles"] ?? "")
     .split(/[\n,]/)
     .map((role) => role.trim())
     .filter(Boolean);
+  const where: WhereTheyWork = {
+    livesIn: countriesOf(stored.data.location),
+    canWorkIn: (answers["work_countries"] ?? "")
+      .split(/[\n,]/)
+      .map((place) => place.trim())
+      .filter(Boolean),
+    workMode: answers["work_mode"] ?? "Any",
+  };
 
   const queue = await db
     .select({
@@ -56,7 +65,7 @@ export async function runScoring(
   async function worker() {
     for (let job = queue.shift(); job; job = queue.shift()) {
       try {
-        const result = await scoreJob(job, stored?.data ?? ({} as never), targetRoles, ai);
+        const result = await scoreJob(job, candidate, targetRoles, ai, where);
         await db
           .update(jobMatches)
           .set({ score: result.score, scoreReason: result.reason, updatedAt: new Date() })
@@ -95,7 +104,8 @@ export async function scoredCount(db: Db, userId: string): Promise<number> {
   return row?.value ?? 0;
 }
 
-export async function listRankedJobs(db: Db, userId: string, limit = 50) {
+/** Scored jobs that passed the filters, best first. `minScore` hides weak matches. */
+export async function listRankedJobs(db: Db, userId: string, limit = 50, minScore = 0) {
   return db
     .select({
       id: jobs.id,
@@ -119,6 +129,7 @@ export async function listRankedJobs(db: Db, userId: string, limit = 50) {
         eq(jobMatches.userId, userId),
         eq(jobMatches.filterResult, "pass"),
         isNotNull(jobMatches.score),
+        gte(jobMatches.score, minScore),
       ),
     )
     .orderBy(desc(jobMatches.score), jobs.title)

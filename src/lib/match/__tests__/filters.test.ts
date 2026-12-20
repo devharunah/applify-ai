@@ -43,6 +43,32 @@ describe("filterJob", () => {
       expect(titleMatches("Software Developer II", ["Software Engineer"])).toBe(true);
     });
 
+    it("tells a software engineer apart from other kinds of engineer", () => {
+      const roles = ["Software Engineer"];
+      expect(titleMatches("Deployed Software Engineer", roles)).toBe(false);
+      expect(titleMatches("Forward Deployed Engineer", roles)).toBe(false);
+      expect(titleMatches("Machine Learning Engineer", roles)).toBe(false);
+      expect(titleMatches("Data Engineer", roles)).toBe(false);
+      expect(titleMatches("Senior Software Engineer, Payments", roles)).toBe(true);
+      expect(titleMatches("Software Engineer (Remote, EMEA)", roles)).toBe(true);
+      expect(titleMatches("Senior Full-Stack Engineer", roles)).toBe(true);
+      expect(titleMatches("Backend Engineer - Platform", roles)).toBe(true);
+    });
+
+    it("needs the kind of developer a role names, wherever the title puts it", () => {
+      const roles = ["Frontend Developer", "React Developer"];
+      expect(titleMatches("Senior Front-End Engineer", roles)).toBe(true);
+      expect(titleMatches("Software Engineer, Frontend", roles)).toBe(true);
+      expect(titleMatches("React.js Developer", roles)).toBe(true);
+      expect(titleMatches("Backend Engineer", roles)).toBe(false);
+      expect(titleMatches("Frontend Designer", roles)).toBe(false);
+    });
+
+    it("matches roles without an engineer word on all their words", () => {
+      expect(titleMatches("Senior Product Designer", ["Product Designer"])).toBe(true);
+      expect(titleMatches("Product Manager", ["Product Designer"])).toBe(false);
+    });
+
     it("passes everything when no roles were given", () => {
       expect(titleMatches("Anything At All", [])).toBe(true);
     });
