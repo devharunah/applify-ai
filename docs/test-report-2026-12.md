@@ -76,7 +76,7 @@ Each fix has a test.
 
 | Severity | Issue |
 |---|---|
-| Gap | The Refresh, Score and Queue buttons on the Jobs page do their work but do not write to the Activity timeline; only Run now, the assistant, the hourly run and the worker do. |
+| Fixed after the report | The Refresh, Score and Queue buttons on the Jobs page did not write to the Activity timeline. Each press is now a line there (`src/lib/jobs-steps.ts`). |
 | Cosmetic | Without an AI key, every assistant reply ends with the same reminder of the phrases it understands. |
 | Cosmetic | Activity checks for news every 30 seconds when nothing of yours is running. A worker started elsewhere shows up within that time, or at once with Refresh. |
 

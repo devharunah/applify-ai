@@ -17,6 +17,15 @@ test("refreshing pulls jobs from all three job sites without duplicating them", 
 
   await page.getByRole("button", { name: "Refresh jobs" }).click();
   await expect(page.getByTestId("job-total")).toHaveText("8");
+
+  // Each press of the button is a line on Activity.
+  await page.goto("/activity");
+  await expect(
+    page
+      .getByTestId("activity")
+      .getByText(/^Refreshed: 8 open jobs on company boards\./)
+      .first(),
+  ).toBeVisible();
 });
 
 test("the filters from the questionnaire sort the jobs", async ({ page }) => {
