@@ -6,7 +6,7 @@ import { dispatchConfigured, startHostedWorker } from "@/lib/github-dispatch";
 import type { CompanyRef, FeedFetcher } from "@/lib/jobs/types";
 import { filterCounts } from "@/lib/match/run-filters";
 import { listRankedJobs } from "@/lib/match/run-scoring";
-import { type PipelineStep, STEP_LABELS, newRunId, runStep } from "@/lib/pipeline";
+import { type PipelineStep, STEP_LABELS, newRunId, plural, runStep } from "@/lib/pipeline";
 import { getProfile } from "@/lib/profile/repo";
 import { QUESTIONS } from "@/lib/questions/definitions";
 import { getAnswers, setTargetRoles } from "@/lib/questions/repo";
@@ -70,8 +70,6 @@ export interface ToolResult {
   /** Anything else the model needs to answer, such as the list of jobs. */
   data?: unknown;
 }
-
-const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
 async function upsertAnswer(db: Db, userId: string, key: string, answer: string) {
   const question = QUESTIONS.find((candidate) => candidate.key === key)?.label ?? key;

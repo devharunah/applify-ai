@@ -12,6 +12,8 @@ export interface ActivityEntry {
   status: ActivityStatus;
   message: string;
   shared: boolean;
+  /** Finished, but the person has something to do (a parked job). */
+  attention: boolean;
   at: string;
 }
 
@@ -27,14 +29,16 @@ export async function markStep(
   input: { userId: string | null; runId: string; step: string },
   status: ActivityStatus,
   message: string,
+  attention = false,
 ): Promise<void> {
+  const detail = attention ? { attention: true } : null;
   const who = input.userId === null ? isNull(activity.userId) : eq(activity.userId, input.userId);
   const updated = await db
     .update(activity)
-    .set({ status, message, updatedAt: new Date() })
+    .set({ status, message, detail, updatedAt: new Date() })
     .where(and(eq(activity.runId, input.runId), eq(activity.step, input.step), who))
     .returning({ id: activity.id });
-  if (updated.length === 0) await db.insert(activity).values({ ...input, status, message });
+  if (updated.length === 0) await db.insert(activity).values({ ...input, status, message, detail });
 }
 
 /** This person's activity and the shared steps, newest first. Nobody else's. */
@@ -56,6 +60,7 @@ export async function listActivity(db: Db, userId: string, limit = 60): Promise<
       row.status === "started" && row.updatedAt.getTime() < staleBefore ? "failed" : row.status,
     message: row.message,
     shared: row.userId === null,
+    attention: (row.detail as { attention?: unknown } | null)?.attention === true,
     at: row.createdAt.toISOString(),
   }));
 }

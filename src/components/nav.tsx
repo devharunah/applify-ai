@@ -17,8 +17,11 @@ const items: { href: Route; label: string }[] = [
 export function Nav({ admin = false, busy = false }: { admin?: boolean; busy?: boolean }) {
   return (
     <header className="border-b border-hairline">
-      <nav className="mx-auto flex max-w-5xl items-center gap-1 px-6 py-3" aria-label="Main">
-        <Link href="/" className="mr-auto text-sm font-semibold text-ink">
+      <nav
+        className="mx-auto flex max-w-5xl flex-wrap items-center gap-1 px-4 py-3 sm:px-6"
+        aria-label="Main"
+      >
+        <Link href="/" className="mr-auto w-full text-sm font-semibold text-ink sm:w-auto">
           Applify AI
         </Link>
         {[...items, ...(admin ? [{ href: "/members" as Route, label: "Members" }] : [])].map(

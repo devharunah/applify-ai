@@ -65,7 +65,9 @@ export async function peopleWithProfiles(db: Db): Promise<string[]> {
   return rows.map((row) => row.userId);
 }
 
-const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
+/** "1 job", "2 jobs", "2 matches". */
+export const plural = (count: number, word: string) =>
+  `${count} ${word}${count === 1 ? "" : /(s|x|ch|sh)$/.test(word) ? "es" : "s"}`;
 
 async function shared(db: Db, request: StepRequest, work: () => Promise<string>): Promise<string> {
   const where = { userId: request.ownerId, runId: request.runId, step: request.step };

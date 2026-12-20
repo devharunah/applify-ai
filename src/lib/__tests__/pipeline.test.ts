@@ -12,7 +12,13 @@ import { saveResume } from "@/lib/profile/repo";
 import { saveQuestionnaire } from "@/lib/questions/repo";
 import { parseResumeOffline } from "@/lib/resume/offline";
 
-import { type PipelineDeps, type PipelineStep, peopleWithProfiles, runStep } from "../pipeline";
+import {
+  type PipelineDeps,
+  type PipelineStep,
+  peopleWithProfiles,
+  plural,
+  runStep,
+} from "../pipeline";
 
 const profile = parseResumeOffline(
   readFileSync("fixtures/sample-resume.txt", "utf8"),
@@ -165,6 +171,32 @@ describe("the pipeline", () => {
 });
 
 describe("the activity log", () => {
+  it("marks a line that needs the person, such as a parked job", async () => {
+    const db = await createLocalDb();
+    await markStep(
+      db,
+      { userId: "user-a", runId: "app-1", step: "apply" },
+      "done",
+      "Parked a job.",
+      true,
+    );
+    await markStep(
+      db,
+      { userId: "user-a", runId: "app-2", step: "apply" },
+      "done",
+      "Filled a form.",
+    );
+    const feed = await listActivity(db, "user-a");
+    expect(feed.find((entry) => entry.runId === "app-1")?.attention).toBe(true);
+    expect(feed.find((entry) => entry.runId === "app-2")?.attention).toBe(false);
+  });
+
+  it("writes plurals properly", () => {
+    expect(plural(1, "best match")).toBe("1 best match");
+    expect(plural(4, "best match")).toBe("4 best matches");
+    expect(plural(3, "job")).toBe("3 jobs");
+  });
+
   it("updates one line per run, step and person, and a step left running too long shows as failed", async () => {
     const db = await createLocalDb();
     const where = { userId: "user-a", runId: "run-y-1", step: "score" };
