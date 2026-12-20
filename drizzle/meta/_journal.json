@@ -43,6 +43,13 @@
       "when": 1797756384442,
       "tag": "0005_hesitant_king_cobra",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797757879151,
+      "tag": "0006_windy_nova",
+      "breakpoints": true
     }
   ]
 }

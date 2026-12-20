@@ -1,10 +1,19 @@
 import Link from "next/link";
 
-import { Card, Notice, PageHeader, buttonClass, inputClass } from "@/components/ui";
+import {
+  Badge,
+  Card,
+  Notice,
+  PageHeader,
+  buttonClass,
+  inputClass,
+  secondaryButtonClass,
+} from "@/components/ui";
 import { requireUser } from "@/lib/auth/current-user";
 import { getDb } from "@/lib/db";
 import { getProfile } from "@/lib/profile/repo";
 import { SENIORITY_LEVELS } from "@/lib/profile/schema";
+import { getAnswers } from "@/lib/questions/repo";
 
 export const dynamic = "force-dynamic";
 
@@ -52,11 +61,12 @@ function Area({
 export default async function ProfilePage({
   searchParams,
 }: {
-  searchParams: Promise<{ saved?: string; uploaded?: string }>;
+  searchParams: Promise<{ saved?: string; uploaded?: string; roles?: string }>;
 }) {
-  const { saved, uploaded } = await searchParams;
+  const { saved, uploaded, roles: rolesSaved } = await searchParams;
   const { id: userId } = await requireUser();
-  const current = await getProfile(await getDb(), userId);
+  const db = await getDb();
+  const [current, answers] = await Promise.all([getProfile(db, userId), getAnswers(db, userId)]);
 
   if (!current) {
     return (
@@ -91,6 +101,65 @@ export default async function ProfilePage({
         <Notice tone="success">Resume uploaded. Check what was read below.</Notice>
       ) : null}
       {saved ? <Notice tone="success">Profile saved.</Notice> : null}
+      {rolesSaved ? (
+        <Notice tone="success">
+          Your job search now looks for: {answers["target_roles"] ?? ""}.
+        </Notice>
+      ) : null}
+      {current.refinement ? (
+        <Notice tone="neutral">
+          Tidied up by AI: standard skill names, a shorter summary and consistent highlights. It
+          only uses what your resume says
+          {current.refinement.droppedSkills > 0
+            ? `, so ${current.refinement.droppedSkills} skill${current.refinement.droppedSkills === 1 ? " it suggested was" : "s it suggested were"} left out`
+            : ""}
+          .
+        </Notice>
+      ) : null}
+      {current.refinement && current.refinement.suggestedRoles.length > 0 ? (
+        <Card className="mb-4">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="max-w-2xl">
+              <h2 className="text-base font-medium text-ink">Roles to search for</h2>
+              <ul className="mt-3 grid gap-2.5" data-testid="suggested-roles">
+                {current.refinement.suggestedRoles.map((role) => (
+                  <li key={role.title} className="text-sm">
+                    <span className="font-medium text-ink">{role.title}</span>
+                    {role.reason ? <span className="text-ink-subtle"> · {role.reason}</span> : null}
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-3 text-xs text-ink-tertiary">
+                Searching for now: {answers["target_roles"] || "nothing yet"}
+              </p>
+            </div>
+            <form action="/api/profile/use-roles" method="post">
+              <button type="submit" className={secondaryButtonClass}>
+                Use these roles
+              </button>
+            </form>
+          </div>
+        </Card>
+      ) : null}
+      {current.refinement && current.refinement.skillGroups.length > 0 ? (
+        <Card className="mb-4">
+          <h2 className="mb-3 text-base font-medium text-ink">Your skills</h2>
+          <dl className="grid gap-3" data-testid="skill-groups">
+            {current.refinement.skillGroups.map((entry) => (
+              <div key={entry.group} className="grid gap-1.5 sm:grid-cols-[12rem_1fr]">
+                <dt className="text-sm text-ink-tertiary">{entry.group}</dt>
+                <dd className="flex flex-wrap gap-1.5">
+                  {entry.skills.map((skill) => (
+                    <Badge key={skill} tone="neutral">
+                      {skill}
+                    </Badge>
+                  ))}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </Card>
+      ) : null}
       {current.parseMethod === "offline" ? (
         <Notice tone="warn">
           Read with basic rules because no OpenAI key is set, so check it carefully.

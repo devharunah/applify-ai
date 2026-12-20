@@ -7,6 +7,7 @@ import { clearScores } from "@/lib/match/run-scoring";
 import { getProfile, saveResume } from "@/lib/profile/repo";
 import { extractResumeText } from "@/lib/resume/extract";
 import { type ParsedResume, parseResume } from "@/lib/resume/parse";
+import { type Refinement, refineProfile } from "@/lib/resume/refine";
 import { checkResumeFile } from "@/lib/resume/validate";
 import { getFileStore } from "@/lib/storage";
 
@@ -37,12 +38,16 @@ export async function POST(request: Request) {
 
   // Read the resume before storing anything, so a file we cannot read changes nothing.
   let parsed: ParsedResume;
+  let refined: { profile: ParsedResume["profile"]; refinement: Refinement } | null = null;
   try {
     const text = await extractResumeText(data, check.kind);
     if (text.length < 30) {
       return back(request, "No text found in that file. If it is a scan, upload a text-based PDF.");
     }
-    parsed = await parseResume(text, await getAi());
+    const ai = await getAi();
+    parsed = await parseResume(text, ai);
+    // The tidy-up only follows a full AI reading; it never blocks the upload.
+    if (parsed.method === "ai") refined = await refineProfile(parsed.profile, text, ai);
   } catch (error) {
     console.error("Resume parsing failed", error);
     return back(request, "That file could not be read. Try saving it again as a PDF.");
@@ -54,8 +59,9 @@ export async function POST(request: Request) {
     {
       resumeKey,
       resumeFilename: file.name.slice(0, 200),
-      data: parsed.profile,
+      data: refined?.profile ?? parsed.profile,
       parseMethod: parsed.method,
+      ...(refined ? { rawData: parsed.profile, refinement: refined.refinement } : {}),
     },
     viewer.id,
   );

@@ -45,6 +45,10 @@ export const profile = pgTable(
     userId: text("user_id").notNull(),
     /** The structured resume. Shape: `Profile` in `src/lib/profile/schema.ts`. */
     data: jsonb("data").notNull(),
+    /** The resume as first read, before the AI tidy-up (`src/lib/resume/refine.ts`). */
+    rawData: jsonb("raw_data"),
+    /** Skill groups and suggested roles from the tidy-up. Shape: `Refinement`. */
+    refinement: jsonb("refinement"),
     resumeKey: text("resume_key"),
     resumeFilename: text("resume_filename"),
     /** How `data` was produced: `ai`, `offline` (no OpenAI key) or `none` (could not read the file). */
