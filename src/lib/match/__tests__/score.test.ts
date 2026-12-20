@@ -84,7 +84,11 @@ describe("scoreJob with AI", () => {
     const ai: AiClient = {
       async structured<T>(request: StructuredRequest<T>) {
         sent = request as StructuredRequest<unknown>;
-        return request.schema.parse({ score: 91, reason: "Strong backend fit. No gaps found." });
+        return request.schema.parse({
+          score: 91,
+          reason: "Strong backend fit. No gaps found.",
+          eligibility: "ok",
+        });
       },
     };
 
@@ -104,10 +108,35 @@ describe("scoreJob with AI", () => {
     expect(sent?.user).not.toContain("Jordan Avery");
   });
 
+  it("scores a job closed to where the candidate can work as 0, and says why", async () => {
+    let sent = "";
+    const ai: AiClient = {
+      async structured<T>(request: StructuredRequest<T>) {
+        sent = request.user;
+        return request.schema.parse({
+          score: 88,
+          reason: "Strong fit. Open to UK residents only.",
+          eligibility: "restricted",
+        });
+      },
+    };
+
+    const result = await scoreJob(backend, profile, roles, ai, {
+      livesIn: ["uganda"],
+      canWorkIn: ["Uganda", "Kenya"],
+      workMode: "Remote only",
+    });
+
+    expect(result.score).toBe(0);
+    expect(result.reason).toContain("UK residents only");
+    expect(sent).toContain('"candidateLivesIn":["uganda"]');
+    expect(sent).toContain("Remote only");
+  });
+
   it("rejects a score outside 0 to 100", async () => {
     const ai: AiClient = {
       async structured<T>(request: StructuredRequest<T>) {
-        return request.schema.parse({ score: 140, reason: "Too keen." });
+        return request.schema.parse({ score: 140, reason: "Too keen.", eligibility: "ok" });
       },
     };
 

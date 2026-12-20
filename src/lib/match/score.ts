@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { AiClient } from "@/lib/ai";
 import type { Profile } from "@/lib/profile/schema";
 
-import { titleMatches } from "./filters";
+import { countriesIn, titleMatches } from "./filters";
 
 export interface ScoreJob {
   title: string;
@@ -21,7 +21,21 @@ export interface JobScore {
 export const scoreSchema = z.object({
   score: z.number().int().min(0).max(100),
   reason: z.string(),
+  /** Whether the job is open to someone where the candidate can work. */
+  eligibility: z.enum(["ok", "restricted", "unknown"]),
 });
+
+/** Where the candidate can work. Countries only: never a city or an address. */
+export interface WhereTheyWork {
+  livesIn?: string[];
+  canWorkIn?: string[];
+  workMode?: string;
+}
+
+/** The countries named in a free-text location such as "Kampala, Uganda". */
+export function countriesOf(location: string | null): string[] {
+  return location ? [...countriesIn(location)] : [];
+}
 
 export const SCORE_SYSTEM_PROMPT = `You judge how well one job fits one candidate.
 
@@ -33,8 +47,9 @@ Give a score from 0 to 100:
 
 Rules:
 - Judge only from the profile given. Do not assume skills or experience it does not list.
-- A requirement the profile does not show counts as a gap, not as met.
-- reason: two short plain sentences. Say what fits, then the main gap if there is one.`;
+- A requirement the profile does not show counts as a gap, not as met. A language or framework the job lists as required (for example Python) that is not in the profile is a real gap.
+- eligibility: "restricted" when the job says who may apply and the candidate is not covered, for example "remote, UK residents only", "must be based in the US", or "EMEA time zones" for someone in the Americas. "ok" when the job is open to where the candidate lives or can work. "unknown" when the job does not say.
+- reason: two short plain sentences. Say what fits, then the main gap if there is one. If restricted, say who the job is limited to.`;
 
 /** Sends only what scoring needs: never the email, phone or address. */
 function profileForScoring(profile: Profile) {
@@ -114,6 +129,7 @@ export async function scoreJob(
   profile: Profile,
   targetRoles: string[],
   ai: AiClient | null,
+  where: WhereTheyWork = {},
 ): Promise<JobScore> {
   if (!ai) return scoreJobOffline(job, profile, targetRoles);
 
@@ -124,6 +140,9 @@ export async function scoreJob(
     user: JSON.stringify({
       candidate: profileForScoring(profile),
       rolesWanted: targetRoles,
+      candidateLivesIn: where.livesIn ?? [],
+      candidateCanWorkIn: where.canWorkIn ?? [],
+      candidateWorkMode: where.workMode ?? "Any",
       job: {
         title: job.title,
         company: job.companyName,
@@ -134,5 +153,7 @@ export async function scoreJob(
     schema: scoreSchema,
   });
 
-  return { score: result.score, reason: result.reason.slice(0, 600), method: "ai" };
+  // A job this person may not apply for is no match, however good the fit.
+  const score = result.eligibility === "restricted" ? 0 : result.score;
+  return { score, reason: result.reason.slice(0, 600), method: "ai" };
 }
