@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { getAi } from "@/lib/ai";
 import { signInFirst, userFromRequest } from "@/lib/auth/current-user";
 import { getDb } from "@/lib/db";
+import { scoreMessage, trackJobsButton } from "@/lib/jobs-steps";
 import { runScoring } from "@/lib/match/run-scoring";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +17,15 @@ export async function POST(request: Request) {
   const viewer = await userFromRequest(request);
   if (!viewer) return signInFirst();
   const ai = await getAi();
-  const summary = await runScoring(await getDb(), ai, ai ? AI_BATCH : OFFLINE_BATCH, viewer.id);
+  const db = await getDb();
+  const summary = await trackJobsButton(
+    db,
+    viewer.id,
+    "score",
+    "Scoring how well jobs fit you…",
+    () => runScoring(db, ai, ai ? AI_BATCH : OFFLINE_BATCH, viewer.id),
+    scoreMessage,
+  );
 
   const url = new URL("/jobs", request.url);
   if (summary.blocked) url.searchParams.set("blocked", summary.blocked);
