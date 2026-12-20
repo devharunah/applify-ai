@@ -9,6 +9,7 @@ import { sendEmail } from "@/lib/email/send";
 import { requireEnv } from "@/lib/env";
 
 import { claimUnownedData } from "./claim";
+import { afterSignUp, isInvited } from "./members";
 import { hashPassword, verifyPassword } from "./password";
 import { mayRegister, signupPolicyFromEnv } from "./signup-policy";
 
@@ -73,14 +74,17 @@ function buildAuth(db: Db) {
       user: {
         create: {
           before: async (candidate) => {
-            if (!mayRegister(candidate.email, signupPolicyFromEnv())) {
+            const invited = await isInvited(db, candidate.email);
+            if (!mayRegister(candidate.email, signupPolicyFromEnv(), invited)) {
               throw new APIError("FORBIDDEN", {
-                message: "This email is not on the list of people who may use this app.",
+                message:
+                  "This email has not been invited. Ask the person who runs this app to invite you.",
               });
             }
           },
           // The first account takes over anything saved before sign-in existed.
           after: async (created) => {
+            await afterSignUp(db, created);
             await claimUnownedData(db, created.id);
           },
         },
