@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 
 import { deleteActivity } from "@/lib/activity";
+import { clearMessages } from "@/lib/assistant/repo";
 import type { Db } from "@/lib/db";
 import { answers, applications, jobMatches, profile, user } from "@/lib/db/schema";
 import type { FileStore } from "@/lib/storage/types";
@@ -36,6 +37,7 @@ export async function deleteAllUserData(
     .returning({ id: applications.id });
   await db.delete(answers).where(eq(answers.userId, userId));
   await deleteActivity(db, userId);
+  await clearMessages(db, userId);
   await db.delete(profile).where(eq(profile.userId, userId));
   await db.delete(jobMatches).where(eq(jobMatches.userId, userId));
 

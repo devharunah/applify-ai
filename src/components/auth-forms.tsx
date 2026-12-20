@@ -99,7 +99,7 @@ export function SignInForm() {
       return error.status === 429
         ? "Too many tries. Wait a minute."
         : "That email and password do not match.";
-    router.replace("/jobs");
+    router.replace("/assistant");
     router.refresh();
     return null;
   });

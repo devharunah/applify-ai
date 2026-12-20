@@ -4,6 +4,7 @@ import Link from "next/link";
 import { SignOutButton } from "@/components/auth-forms";
 
 const items: { href: Route; label: string }[] = [
+  { href: "/assistant", label: "Assistant" },
   { href: "/resume", label: "Resume" },
   { href: "/profile", label: "Profile" },
   { href: "/questions", label: "Questions" },

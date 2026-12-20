@@ -207,3 +207,18 @@ export const activity = pgTable(
   },
   (table) => [index("activity_user_idx").on(table.userId, table.createdAt)],
 );
+
+/** The assistant chat, per person. Cleared from the Assistant page, and deleted with the person. */
+export const assistantMessages = pgTable(
+  "assistant_messages",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id").notNull(),
+    role: text("role", { enum: ["user", "assistant"] }).notNull(),
+    content: text("content").notNull(),
+    /** The steps shown with an assistant reply: tool, label, status and one-line result. */
+    steps: jsonb("steps"),
+    ...timestamps,
+  },
+  (table) => [index("assistant_messages_user_idx").on(table.userId, table.createdAt)],
+);
