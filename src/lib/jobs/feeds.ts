@@ -6,9 +6,14 @@ import type { CompanyRef, FeedFetcher } from "./types";
  * Where job feeds come from. `JOB_FEEDS=fixtures` (set by the browser tests) reads the made-up
  * boards in fixtures/feeds so tests never depend on the network or on real companies.
  */
-export async function getFeedSetup(): Promise<{ fetcher: FeedFetcher; companies: CompanyRef[] }> {
+export async function getFeedSetup(): Promise<{
+  fetcher: FeedFetcher;
+  companies: CompanyRef[];
+  /** Whether to look for new companies on remote job boards. Never with the made-up feeds. */
+  discover: boolean;
+}> {
   if (process.env["JOB_FEEDS"] !== "fixtures") {
-    return { fetcher: networkFetcher, companies: SEED_COMPANIES };
+    return { fetcher: networkFetcher, companies: SEED_COMPANIES, discover: true };
   }
 
   const { readFile } = await import("node:fs/promises");
@@ -26,5 +31,5 @@ export async function getFeedSetup(): Promise<{ fetcher: FeedFetcher; companies:
     return JSON.parse(await readFile(`fixtures/feeds/${company.boardToken}.json`, "utf8"));
   };
 
-  return { fetcher, companies: FIXTURE_COMPANIES };
+  return { fetcher, companies: FIXTURE_COMPANIES, discover: false };
 }

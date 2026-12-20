@@ -1,0 +1,21 @@
+{
+  "jobs": [
+    {
+      "title": "Senior Full Stack Engineer",
+      "companyName": "Example Greenhouse Co",
+      "companySlug": "example-gh"
+    },
+    {
+      "title": "Frontend Developer",
+      "companyName": "Brightpath Labs Inc.",
+      "companySlug": "brightpath"
+    },
+    { "title": "React Developer", "companyName": "LinkedIn", "companySlug": "linkedin" },
+    { "title": "Backend Engineer", "companyName": "Nowhere Studio", "companySlug": null },
+    {
+      "title": "Full Stack Engineer",
+      "companyName": "Example Greenhouse Co",
+      "companySlug": "example-gh"
+    }
+  ]
+}

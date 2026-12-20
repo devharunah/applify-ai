@@ -82,10 +82,29 @@ export const companies = pgTable(
     boardToken: text("board_token").notNull(),
     name: text("name").notNull(),
     active: boolean("active").notNull().default(true),
+    /** "seed": the starting list in code. "discovered": found through a remote job board. */
+    source: text("source", { enum: ["seed", "discovered"] })
+      .notNull()
+      .default("seed"),
     ...timestamps,
   },
   (table) => [uniqueIndex("companies_platform_token_idx").on(table.platform, table.boardToken)],
 );
+
+/**
+ * Company names seen on remote job boards, and whether each has a public Greenhouse, Lever or
+ * Ashby board. Every name is checked once; `checkedAt` null means not checked yet.
+ */
+export const discoveryChecks = pgTable("discovery_checks", {
+  key: text("key").primaryKey(),
+  name: text("name").notNull(),
+  /** The board's own short name for the company, when it gave one. */
+  hint: text("hint"),
+  platform: platformEnum("platform"),
+  boardToken: text("board_token"),
+  seenAt: timestamp("seen_at", { withTimezone: true }).notNull().defaultNow(),
+  checkedAt: timestamp("checked_at", { withTimezone: true }),
+});
 
 export const jobs = pgTable(
   "jobs",
