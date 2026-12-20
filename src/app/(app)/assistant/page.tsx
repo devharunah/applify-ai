@@ -1,5 +1,6 @@
 import { AssistantChat } from "@/components/assistant-chat";
 import { ResumeUploader } from "@/components/resume-uploader";
+import { SubmitButton } from "@/components/submit-button";
 import { Card, PageHeader, secondaryButtonClass } from "@/components/ui";
 import { listMessages } from "@/lib/assistant/repo";
 import { requireUser } from "@/lib/auth/current-user";
@@ -35,9 +36,9 @@ export default async function AssistantPage() {
 
       {messages.length > 0 ? (
         <form action="/api/assistant/clear" method="post" className="mt-3">
-          <button type="submit" className={secondaryButtonClass}>
+          <SubmitButton className={secondaryButtonClass} pendingLabel="Clearing…">
             Clear chat
-          </button>
+          </SubmitButton>
         </form>
       ) : null}
     </>
