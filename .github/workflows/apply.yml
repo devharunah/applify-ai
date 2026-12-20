@@ -58,7 +58,7 @@ jobs:
             echo "::notice::The WORKER_TOKEN repository secret is not set; skipping."
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: steps.gate.outputs.skip != 'true'
       - uses: ./.github/actions/setup
         if: steps.gate.outputs.skip != 'true'
